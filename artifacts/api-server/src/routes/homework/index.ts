@@ -1,0 +1,155 @@
+import { Router, type IRouter } from "express";
+import {
+  AnalyseHomeworkBody,
+  AnalyseHomeworkResponse,
+} from "@workspace/api-zod";
+import { ai } from "@workspace/integrations-gemini-ai";
+
+const router: IRouter = Router();
+
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+function parseImageDataUrl(value: string): {
+  mimeType: string;
+  data: string;
+} | null {
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(
+    value,
+  );
+  if (!match) return null;
+
+  const [, mimeType, data] = match;
+  if (!ALLOWED_IMAGE_TYPES.has(mimeType)) return null;
+
+  const byteLength = Buffer.byteLength(data, "base64");
+  if (byteLength <= 0 || byteLength > MAX_IMAGE_BYTES) return null;
+
+  return { mimeType, data };
+}
+
+function stripJsonFence(value: string): string {
+  const trimmed = value.trim();
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
+  return fenced?.[1] ?? trimmed;
+}
+
+router.post("/homework/analyse", async (req, res): Promise<void> => {
+  const parsed = AnalyseHomeworkBody.safeParse(req.body);
+  if (!parsed.success) {
+    req.log.warn({ issues: parsed.error.issues.length }, "Invalid homework input");
+    res.status(400).json({ error: "Please check the homework details and try again." });
+    return;
+  }
+
+  const { classLevel, homeworkText, imageDataUrl, parentContext } = parsed.data;
+  const cleanText = homeworkText?.trim();
+  const cleanContext = parentContext?.trim();
+
+  if (!cleanText && !imageDataUrl) {
+    res.status(400).json({ error: "Add homework text or a worksheet photo." });
+    return;
+  }
+
+  const image = imageDataUrl ? parseImageDataUrl(imageDataUrl) : null;
+  if (imageDataUrl && !image) {
+    res.status(400).json({
+      error: "Use a clear JPEG, PNG, or WebP image smaller than 8 MB.",
+    });
+    return;
+  }
+
+  const systemInstruction = `
+You are Gaeilge Companion, an expert Irish-medium primary education assistant for a parent who may have no Irish.
+
+Analyse the exact homework supplied. It may be Irish language work, maths taught through Irish, English, SESE, reading, handwriting, or mixed worksheet instructions. Read the image carefully when one is provided. Adapt vocabulary, explanation depth, and expectations to ${classLevel}.
+
+Your purpose is to help the parent facilitate the child's learning through Irish. Do not replace the child's work. Explain the instruction and concept in plain English, preserve useful Irish, and give the parent specific words to say and actions to invite. Use Irish that is natural in an Irish primary-school setting. If dialect matters or the source is ambiguous, say so simply.
+
+Return JSON only with exactly these fields:
+{
+  "title": "short useful title",
+  "subject": "Irish" | "Maths" | "English" | "SESE" | "Other",
+  "taskSummary": "one plain-English sentence saying what the child has been asked to do",
+  "childGoal": "the skill the child is practising",
+  "parentExplanation": "a clear explanation for a parent with no Irish, including any concept or method needed",
+  "detectedHomeworkText": "a careful transcription of visible/relevant homework text; include [unclear] where unreadable",
+  "phrases": [
+    { "irish": "useful Irish from the task", "phonetic": "simple English-friendly pronunciation cue, not IPA", "english": "meaning" }
+  ],
+  "guidedSteps": [
+    { "title": "short step title", "parentSays": "exact supportive prompt the parent can say, mostly in English with useful Irish", "childDoes": "the child's small learning action", "hint": "a fallback hint that still leaves thinking to the child" }
+  ],
+  "checkUnderstanding": ["2 to 4 short questions the parent can ask"],
+  "answerCheck": { "label": "what this check contains", "content": "a concise private reference answer or worked check for the parent; explain uncertainty rather than inventing" },
+  "safetyNote": "one sentence reminding the parent how to use the answer check without taking over"
+}
+
+Provide 2-6 phrases and 3-6 guided steps when the source supports them. For maths, translate the Irish instruction and explain the age-appropriate method before giving the private answer check. For writing or open-ended work, give an example pattern rather than a complete submission. Never claim unreadable image text is certain. Do not include markdown.
+`.trim();
+
+  const userText = [
+    `Class level: ${classLevel}`,
+    cleanText ? `Pasted or typed homework:\n${cleanText}` : null,
+    cleanContext ? `Parent context:\n${cleanContext}` : null,
+    image ? "A worksheet/homework image is attached." : null,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  try {
+    const parts: Array<
+      | { text: string }
+      | { inlineData: { mimeType: string; data: string } }
+    > = [{ text: userText }];
+
+    if (image) {
+      parts.push({
+        inlineData: { mimeType: image.mimeType, data: image.data },
+      });
+    }
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: [{ role: "user", parts }],
+      config: {
+        systemInstruction,
+        responseMimeType: "application/json",
+        maxOutputTokens: 8192,
+      },
+    });
+
+    if (!response.text) {
+      throw new Error("Gemini returned an empty response");
+    }
+
+    const json = JSON.parse(stripJsonFence(response.text));
+    const result = AnalyseHomeworkResponse.safeParse(json);
+    if (!result.success) {
+      req.log.error(
+        { issues: result.error.issues.length },
+        "Homework analysis response failed validation",
+      );
+      res.status(502).json({
+        error: "The guidance was incomplete. Please try again with a clearer photo or more text.",
+      });
+      return;
+    }
+
+    res.json(result.data);
+  } catch (error) {
+    req.log.error(
+      { err: error instanceof Error ? error.message : "Unknown error" },
+      "Homework analysis failed",
+    );
+    res.status(502).json({
+      error: "We could not analyse this homework just now. Please try again.",
+    });
+  }
+});
+
+export default router;

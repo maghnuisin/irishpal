@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: homework
+    description: Adaptive homework support
 paths:
   /healthz:
     get:
@@ -24,6 +26,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /homework/analyse:
+    post:
+      operationId: analyseHomework
+      tags: [homework]
+      summary: Analyse a homework task
+      description: Converts pasted text or a worksheet image into class-appropriate parent guidance.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HomeworkAnalysisInput"
+      responses:
+        "200":
+          description: Guided homework support
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeworkAnalysis"
+        "400":
+          description: Invalid or unreadable homework input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: The homework assistant could not complete the analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +66,108 @@ components:
           type: string
       required:
         - status
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+    HomeworkAnalysisInput:
+      type: object
+      properties:
+        classLevel:
+          type: string
+          enum:
+            - Naíonáin Bheaga
+            - Naíonáin Mhóra
+            - Rang 1
+            - Rang 2
+            - Rang 3
+            - Rang 4
+            - Rang 5
+            - Rang 6
+        homeworkText:
+          type: string
+          maxLength: 12000
+        imageDataUrl:
+          type: string
+          maxLength: 11000000
+        parentContext:
+          type: string
+          maxLength: 1000
+      required: [classLevel]
+    HomeworkPhrase:
+      type: object
+      properties:
+        irish:
+          type: string
+        phonetic:
+          type: string
+        english:
+          type: string
+      required: [irish, phonetic, english]
+    GuidedStep:
+      type: object
+      properties:
+        title:
+          type: string
+        parentSays:
+          type: string
+        childDoes:
+          type: string
+        hint:
+          type: string
+      required: [title, parentSays, childDoes, hint]
+    AnswerCheck:
+      type: object
+      properties:
+        label:
+          type: string
+        content:
+          type: string
+      required: [label, content]
+    HomeworkAnalysis:
+      type: object
+      properties:
+        title:
+          type: string
+        subject:
+          type: string
+          enum: [Irish, Maths, English, SESE, Other]
+        taskSummary:
+          type: string
+        childGoal:
+          type: string
+        parentExplanation:
+          type: string
+        detectedHomeworkText:
+          type: string
+        phrases:
+          type: array
+          items:
+            $ref: "#/components/schemas/HomeworkPhrase"
+        guidedSteps:
+          type: array
+          items:
+            $ref: "#/components/schemas/GuidedStep"
+        checkUnderstanding:
+          type: array
+          items:
+            type: string
+        answerCheck:
+          $ref: "#/components/schemas/AnswerCheck"
+        safetyNote:
+          type: string
+      required:
+        - title
+        - subject
+        - taskSummary
+        - childGoal
+        - parentExplanation
+        - detectedHomeworkText
+        - phrases
+        - guidedSteps
+        - checkUnderstanding
+        - answerCheck
+        - safetyNote
 

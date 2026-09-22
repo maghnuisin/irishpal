@@ -30,7 +30,8 @@ A responsive web app that helps parents with little or no Irish support children
 
 - The first release is frontend-only so families can try it immediately without creating an account.
 - Child level, settings, and completed activities are stored locally in the browser.
-- Pronunciation uses browser speech synthesis when the device supports an Irish voice.
+- Adaptive homework analysis uses Replit AI Integrations with Gemini to understand pasted text and worksheet photos.
+- Pronunciation support uses clear English-friendly phonetic guidance rather than inconsistent browser voices.
 - Learning guidance reveals explanations progressively so the app supports the child rather than completing homework for them.
 
 ## Product
@@ -38,6 +39,8 @@ A responsive web app that helps parents with little or no Irish support children
 - Parent dashboard with suggested activities and progress
 - Curriculum topic library from Naíonáin Bheaga through Rang 6
 - Guided homework-help flow with plain-English explanations
+- Adaptive analysis of pasted homework or worksheet photos across Irish, maths through Irish, English, SESE, and mixed tasks
+- Class-appropriate parent prompts, child actions, understanding checks, and a concealed private answer check
 - Irish and English phrases shown together with pronunciation controls
 - Short practice activities with immediate feedback
 - Settings for child level, pronunciation, and local progress
@@ -48,7 +51,8 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-- Browser voice quality and Irish-language availability vary by device.
+- Homework images must be JPEG, PNG, or WebP and no larger than 8 MB.
+- AI guidance should be treated as learning support; unclear source text is identified rather than presented as certain.
 - Progress is device-local until accounts and server persistence are added.
 
 ## Pointers
