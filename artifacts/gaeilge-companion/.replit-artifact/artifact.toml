@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Gaeilge Companion"
+description = "A supportive web app for parents with little or no Irish to help primary-school children in Gaelscoileanna with homework, pronunciation, vocabulary, and curriculum-aligned practice."
+version = "1.0.0"
+id = "artifacts/gaeilge-companion"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20149
+
+[services.development]
+run = "pnpm --filter @workspace/gaeilge-companion run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/gaeilge-companion", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/gaeilge-companion/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20149"
+BASE_PATH = "/"
