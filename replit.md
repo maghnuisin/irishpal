@@ -1,6 +1,6 @@
-# [Project name]
+# Gaeilge Companion
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A responsive web app that helps parents with little or no Irish support children doing primary-school homework in a Gaelscoil.
 
 ## Run & Operate
 
@@ -22,15 +22,25 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/gaeilge-companion/src/App.tsx` — application routes, curated learning content, and local progress state
+- `artifacts/gaeilge-companion/src/index.css` — visual theme and responsive styling
+- `artifacts/api-server` — shared API service, currently unused by the frontend-only MVP
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- The first release is frontend-only so families can try it immediately without creating an account.
+- Child level, settings, and completed activities are stored locally in the browser.
+- Pronunciation uses browser speech synthesis when the device supports an Irish voice.
+- Learning guidance reveals explanations progressively so the app supports the child rather than completing homework for them.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Parent dashboard with suggested activities and progress
+- Curriculum topic library from Naíonáin Bheaga through Rang 6
+- Guided homework-help flow with plain-English explanations
+- Irish and English phrases shown together with pronunciation controls
+- Short practice activities with immediate feedback
+- Settings for child level, pronunciation, and local progress
 
 ## User preferences
 
@@ -38,7 +48,8 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Browser voice quality and Irish-language availability vary by device.
+- Progress is device-local until accounts and server persistence are added.
 
 ## Pointers
 
