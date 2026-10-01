@@ -24,14 +24,16 @@ A responsive web app that helps parents with little or no Irish support children
 
 - `artifacts/gaeilge-companion/src/App.tsx` — application routes, curated learning content, and local progress state
 - `artifacts/gaeilge-companion/src/index.css` — visual theme and responsive styling
-- `artifacts/api-server` — shared API service, currently unused by the frontend-only MVP
+- `artifacts/api-server` — shared API service for homework analysis and pronunciation
 
 ## Architecture decisions
 
-- The first release is frontend-only so families can try it immediately without creating an account.
+- Families can try it without creating an account; AI requests run through the API service.
 - Child level, settings, and completed activities are stored locally in the browser.
 - Adaptive homework analysis uses Replit AI Integrations with Gemini to understand pasted text and worksheet photos.
-- Pronunciation support uses clear English-friendly phonetic guidance rather than inconsistent browser voices.
+- Pronunciation combines Gemini sound guidance and transient OpenAI audio, never browser speech synthesis. Audio is not stored in the database.
+- Dublin/Leinster is a school-use target, not a guaranteed native regional accent. Teacher pronunciation takes precedence; AI sound guidance and audio are not educator-reviewed.
+- Experimental sound/blend/word audio is screened for obvious artifacts before playback. Automated acceptance does not establish phonetic correctness; rejected audio is withheld with an explicit error.
 - Learning guidance reveals explanations progressively so the app supports the child rather than completing homework for them.
 
 ## Product
@@ -44,6 +46,7 @@ A responsive web app that helps parents with little or no Irish support children
 - Irish and English phrases shown together with pronunciation controls
 - Short practice activities with immediate feedback
 - Settings for child level, pronunciation, and local progress
+- Word pronunciation coach: sound-by-sound mouth cues, slow blending, whole-word audio, optional spoken parent guidance, and dictionary pronunciation references
 
 ## User preferences
 

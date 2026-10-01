@@ -23,7 +23,11 @@ import type {
   ApiError,
   HealthStatus,
   HomeworkAnalysis,
-  HomeworkAnalysisInput
+  HomeworkAnalysisInput,
+  PronunciationAudio,
+  PronunciationAudioInput,
+  PronunciationInput,
+  PronunciationLesson
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -52,6 +56,182 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getPreparePronunciationUrl = () => {
+
+
+
+
+  return `/api/pronunciation/lesson`
+}
+
+/**
+ * @summary Prepare a sound-to-word Irish pronunciation lesson
+ */
+export const preparePronunciation = async (pronunciationInput: PronunciationInput, options?: Parameters<typeof customFetch>[1]): Promise<PronunciationLesson> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PronunciationLesson>(getPreparePronunciationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(pronunciationInput)
+  }
+);}
+
+
+
+
+
+export const getPreparePronunciationMutationKey = () => ['preparePronunciation'] as const;
+
+export const getPreparePronunciationMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preparePronunciation>>, TError,PreparePronunciationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof preparePronunciation>>, TError,PreparePronunciationMutationVariables, TContext> => {
+
+const mutationKey = getPreparePronunciationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof preparePronunciation>>, PreparePronunciationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  preparePronunciation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreparePronunciationMutationResult = NonNullable<Awaited<ReturnType<typeof preparePronunciation>>>
+    export type PreparePronunciationMutationBody = BodyType<PronunciationInput>
+    export type PreparePronunciationMutationError = ErrorType<void>
+    export type PreparePronunciationMutationVariables = {data: BodyType<PronunciationInput>}
+
+    /**
+ * @summary Prepare a sound-to-word Irish pronunciation lesson
+ */
+export const usePreparePronunciation = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preparePronunciation>>, TError,PreparePronunciationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof preparePronunciation>>,
+        TError,
+        PreparePronunciationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreparePronunciationMutationOptions(options));
+    }
+
+export const getGeneratePronunciationAudioUrl = () => {
+
+
+
+
+  return `/api/pronunciation/audio`
+}
+
+/**
+ * @summary Generate or replay a short pronunciation clip
+ */
+export const generatePronunciationAudio = async (pronunciationAudioInput: PronunciationAudioInput, options?: Parameters<typeof customFetch>[1]): Promise<PronunciationAudio> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PronunciationAudio>(getGeneratePronunciationAudioUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(pronunciationAudioInput)
+  }
+);}
+
+
+
+
+
+export const getGeneratePronunciationAudioMutationKey = () => ['generatePronunciationAudio'] as const;
+
+export const getGeneratePronunciationAudioMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePronunciationAudio>>, TError,GeneratePronunciationAudioMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generatePronunciationAudio>>, TError,GeneratePronunciationAudioMutationVariables, TContext> => {
+
+const mutationKey = getGeneratePronunciationAudioMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generatePronunciationAudio>>, GeneratePronunciationAudioMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  generatePronunciationAudio(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GeneratePronunciationAudioMutationResult = NonNullable<Awaited<ReturnType<typeof generatePronunciationAudio>>>
+    export type GeneratePronunciationAudioMutationBody = BodyType<PronunciationAudioInput>
+    export type GeneratePronunciationAudioMutationError = ErrorType<void>
+    export type GeneratePronunciationAudioMutationVariables = {data: BodyType<PronunciationAudioInput>}
+
+    /**
+ * @summary Generate or replay a short pronunciation clip
+ */
+export const useGeneratePronunciationAudio = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePronunciationAudio>>, TError,GeneratePronunciationAudioMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generatePronunciationAudio>>,
+        TError,
+        GeneratePronunciationAudioMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGeneratePronunciationAudioMutationOptions(options));
+    }
 
 export const getHealthCheckUrl = () => {
 

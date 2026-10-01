@@ -13,6 +13,54 @@ tags:
   - name: homework
     description: Adaptive homework support
 paths:
+  /pronunciation/lesson:
+    post:
+      operationId: preparePronunciation
+      summary: Prepare a sound-to-word Irish pronunciation lesson
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PronunciationInput"
+      responses:
+        "200":
+          description: A time-limited pronunciation lesson
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PronunciationLesson"
+        "400":
+          description: Invalid word
+        "429":
+          description: Coach is busy
+        "502":
+          description: Coach unavailable
+  /pronunciation/audio:
+    post:
+      operationId: generatePronunciationAudio
+      summary: Generate or replay a short pronunciation clip
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PronunciationAudioInput"
+      responses:
+        "200":
+          description: Ephemeral MP3 audio for playback
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PronunciationAudio"
+        "400":
+          description: Invalid clip
+        "404":
+          description: Lesson expired
+        "429":
+          description: Coach is busy
+        "502":
+          description: Speech unavailable
   /healthz:
     get:
       operationId: healthCheck
@@ -59,6 +107,53 @@ paths:
                 $ref: "#/components/schemas/ApiError"
 components:
   schemas:
+    PronunciationInput:
+      type: object
+      required: [word, dialect, classLevel]
+      properties:
+        word: { type: string, minLength: 1, maxLength: 40 }
+        dialect: { type: string, enum: [dublin-leinster] }
+        classLevel: { type: string, maxLength: 40 }
+    IrishSound:
+      type: object
+      required: [grapheme, ipa, tip]
+      properties:
+        grapheme: { type: string }
+        ipa: { type: string }
+        tip: { type: string }
+    PronunciationLesson:
+      type: object
+      required: [id, word, dialect, meaning, ipa, sounds, blendTip, coachText, reviewNote, expiresAt]
+      properties:
+        id: { type: string }
+        word: { type: string }
+        dialect: { type: string, enum: [dublin-leinster] }
+        meaning: { type: string }
+        ipa: { type: string }
+        sounds:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            $ref: "#/components/schemas/IrishSound"
+        blendTip: { type: string }
+        coachText: { type: string }
+        reviewNote: { type: string }
+        expiresAt: { type: string }
+    PronunciationAudioInput:
+      type: object
+      required: [lessonId, kind]
+      properties:
+        lessonId: { type: string, maxLength: 60 }
+        kind: { type: string, enum: [sound, blend, word, coach] }
+        soundIndex: { type: integer, minimum: 0, maximum: 15 }
+    PronunciationAudio:
+      type: object
+      required: [audioBase64, mimeType, transcript]
+      properties:
+        audioBase64: { type: string }
+        mimeType: { type: string, enum: [audio/mpeg] }
+        transcript: { type: string }
     HealthStatus:
       type: object
       properties:

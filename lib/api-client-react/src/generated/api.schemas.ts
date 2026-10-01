@@ -5,6 +5,88 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type PronunciationInputDialect = typeof PronunciationInputDialect[keyof typeof PronunciationInputDialect];
+
+
+export const PronunciationInputDialect = {
+  'dublin-leinster': 'dublin-leinster',
+} as const;
+
+export interface PronunciationInput {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  word: string;
+  dialect: PronunciationInputDialect;
+  /** @maxLength 40 */
+  classLevel: string;
+}
+
+export interface IrishSound {
+  grapheme: string;
+  ipa: string;
+  tip: string;
+}
+
+export type PronunciationLessonDialect = typeof PronunciationLessonDialect[keyof typeof PronunciationLessonDialect];
+
+
+export const PronunciationLessonDialect = {
+  'dublin-leinster': 'dublin-leinster',
+} as const;
+
+export interface PronunciationLesson {
+  id: string;
+  word: string;
+  dialect: PronunciationLessonDialect;
+  meaning: string;
+  ipa: string;
+  /**
+     * @minItems 1
+     * @maxItems 16
+     */
+  sounds: IrishSound[];
+  blendTip: string;
+  coachText: string;
+  reviewNote: string;
+  expiresAt: string;
+}
+
+export type PronunciationAudioInputKind = typeof PronunciationAudioInputKind[keyof typeof PronunciationAudioInputKind];
+
+
+export const PronunciationAudioInputKind = {
+  sound: 'sound',
+  blend: 'blend',
+  word: 'word',
+  coach: 'coach',
+} as const;
+
+export interface PronunciationAudioInput {
+  /** @maxLength 60 */
+  lessonId: string;
+  kind: PronunciationAudioInputKind;
+  /**
+     * @minimum 0
+     * @maximum 15
+     */
+  soundIndex?: number;
+}
+
+export type PronunciationAudioMimeType = typeof PronunciationAudioMimeType[keyof typeof PronunciationAudioMimeType];
+
+
+export const PronunciationAudioMimeType = {
+  'audio/mpeg': 'audio/mpeg',
+} as const;
+
+export interface PronunciationAudio {
+  audioBase64: string;
+  mimeType: PronunciationAudioMimeType;
+  transcript: string;
+}
+
 export interface HealthStatus {
   status: string;
 }

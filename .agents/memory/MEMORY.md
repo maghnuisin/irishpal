@@ -1,0 +1,1 @@
+- [Irish audio verification](irish-audio-verification.md) — IPA transcripts can conceal acoustic errors; judge actual audio, not generation success.

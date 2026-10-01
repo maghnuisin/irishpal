@@ -9,6 +9,66 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Prepare a sound-to-word Irish pronunciation lesson
+ */
+export const preparePronunciationBodyWordMax = 40;
+
+export const preparePronunciationBodyClassLevelMax = 40;
+
+
+
+export const PreparePronunciationBody = zod.object({
+  "word": zod.string().min(1).max(preparePronunciationBodyWordMax),
+  "dialect": zod.enum(['dublin-leinster']),
+  "classLevel": zod.string().max(preparePronunciationBodyClassLevelMax)
+})
+
+export const preparePronunciationResponseSoundsMax = 16;
+
+
+
+export const PreparePronunciationResponse = zod.object({
+  "id": zod.string(),
+  "word": zod.string(),
+  "dialect": zod.enum(['dublin-leinster']),
+  "meaning": zod.string(),
+  "ipa": zod.string(),
+  "sounds": zod.array(zod.object({
+  "grapheme": zod.string(),
+  "ipa": zod.string(),
+  "tip": zod.string()
+})).min(1).max(preparePronunciationResponseSoundsMax),
+  "blendTip": zod.string(),
+  "coachText": zod.string(),
+  "reviewNote": zod.string(),
+  "expiresAt": zod.string()
+})
+
+
+/**
+ * @summary Generate or replay a short pronunciation clip
+ */
+export const generatePronunciationAudioBodyLessonIdMax = 60;
+
+export const generatePronunciationAudioBodySoundIndexMin = 0;
+export const generatePronunciationAudioBodySoundIndexMax = 15;
+
+
+
+export const GeneratePronunciationAudioBody = zod.object({
+  "lessonId": zod.string().max(generatePronunciationAudioBodyLessonIdMax),
+  "kind": zod.enum(['sound', 'blend', 'word', 'coach']),
+  "soundIndex": zod.number().int().min(generatePronunciationAudioBodySoundIndexMin).max(generatePronunciationAudioBodySoundIndexMax).optional()
+})
+
+export const GeneratePronunciationAudioResponse = zod.object({
+  "audioBase64": zod.string(),
+  "mimeType": zod.enum(['audio/mpeg']),
+  "transcript": zod.string()
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */
