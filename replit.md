@@ -31,7 +31,7 @@ A responsive web app that helps parents with little or no Irish support children
 - Families can try it without creating an account; AI requests run through the API service.
 - Child level, settings, and completed activities are stored locally in the browser.
 - Adaptive homework analysis uses Replit AI Integrations with Gemini to understand pasted text and worksheet photos.
-- Pronunciation combines Gemini sound guidance and transient OpenAI audio, never browser speech synthesis. Audio is not stored in the database.
+- Pronunciation combines Gemini sound guidance and transient ElevenLabs v4 audio through the authenticated connector, never browser speech synthesis. Gaeilge clips use language code `ga` and v4 inline IPA. Alice is the initial voice, not a certified Irish dialect voice. Audio is not stored in the database.
 - Dublin/Leinster is a school-use target, not a guaranteed native regional accent. Teacher pronunciation takes precedence; AI sound guidance and audio are not educator-reviewed.
 - Experimental sound/blend/word audio is screened for obvious artifacts before playback. Automated acceptance does not establish phonetic correctness; rejected audio is withheld with an explicit error.
 - Learning guidance reveals explanations progressively so the app supports the child rather than completing homework for them.

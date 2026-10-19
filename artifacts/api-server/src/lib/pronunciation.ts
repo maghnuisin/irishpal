@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ai } from "@workspace/integrations-gemini-ai";
-import { openai } from "@workspace/integrations-openai-ai-server";
 import { batchProcess } from "@workspace/integrations-openai-ai-server/batch";
+import { ElevenLabsSpeechError, generateElevenLabsSpeech, speechText } from "./elevenlabs-speech";
 import {
   PreparePronunciationResponse,
   GeneratePronunciationAudioResponse,
@@ -112,35 +112,6 @@ export function getLesson(id: string): PronunciationLesson {
   return lesson;
 }
 
-function makeClipPrompt(lesson: PronunciationLesson, input: PronunciationAudioInput): string {
-  const base = `You are demonstrating Irish-language phonics. Target contemporary Dublin/Leinster school Irish,
-not an English reading of Irish spelling. Follow the supplied Irish phonemic transcription.
-Avoid alphabet letter names and avoid adding 'uh' to consonants. Do not announce IPA symbols.
-Pronounce in Irish. Never add an introduction, translation, explanation, or outro unless explicitly asked below.
-Word context: "${lesson.word}". Whole word IPA: /${lesson.ipa}/.`;
-  if (input.kind === "sound") {
-    const sound = lesson.sounds[input.soundIndex ?? -1];
-    if (!sound) throw new PronunciationError(400, "Choose a sound from this lesson.");
-    return `${base}
-Produce ONLY the isolated phoneme /${sound.ipa}/ represented by "${sound.grapheme}" in this word.
-Repeat the actual sound three times with a small pause. Use its broad/slender quality in this word.
-For a stop consonant use a short release; for a vowel or continuant gently sustain it.
-The mouth cue is: ${sound.tip}. Do NOT speak the cue or say the full word.`;
-  }
-  if (input.kind === "blend") {
-    return `${base}
-Demonstrate blending "${lesson.word}": articulate its phonemes in order with short gaps,
-then smoothly join them into the complete word once slowly. Phonemes:
-${lesson.sounds.map((s) => `/${s.ipa}/`).join(" -> ")}.
-Do NOT name or spell the letters. Only sounds and the resulting Irish word.`;
-  }
-  if (input.kind === "word") {
-    return `${base}\nSay ONLY "${lesson.word}" twice at a natural, clear pace with a pause between repetitions.`;
-  }
-  return `Speak this parent coaching guidance in warm, clear English, with any Irish word pronounced as Irish.
-Do not add anything. Guidance: ${lesson.coachText}`;
-}
-
 /** An automated rejection screen, not educator validation or a guarantee of accuracy. */
 async function screenClip(lesson: PronunciationLesson, input: PronunciationAudioInput, data: string, signal: AbortSignal) {
   if (input.kind === "coach") return;
@@ -196,8 +167,11 @@ export async function generateClip(input: PronunciationAudioInput, signal: Abort
   signal.throwIfAborted();
   const lesson = getLesson(input.lessonId);
   // Validate clip before cache lookup; clients cannot supply arbitrary audio prompts.
-  const prompt = makeClipPrompt(lesson, input);
-  const key = `${lesson.id}:${input.kind}:${input.kind === "sound" ? input.soundIndex : ""}`;
+  if (input.kind === "sound" && !lesson.sounds[input.soundIndex ?? -1]) {
+    throw new PronunciationError(400, "Choose a sound from this lesson.");
+  }
+  speechText(lesson, input);
+  const key = `eleven-v4:${lesson.id}:${input.kind}:${input.kind === "sound" ? input.soundIndex : ""}`;
   const cached = audioCache.get(key);
   if (cached) return cached.result;
   const existing = pending.get(key);
@@ -205,31 +179,20 @@ export async function generateClip(input: PronunciationAudioInput, signal: Abort
   const controller = new AbortController();
   const clipSignal = controller.signal;
   const job = (async () => {
-    const [completion] = await batchProcess([prompt], async () => {
-      clipSignal.throwIfAborted();
-      return openai.chat.completions.create({
-        model: "gpt-audio",
-        modalities: ["text", "audio"],
-        audio: { voice: "coral", format: "mp3" },
-        messages: [
-          { role: "system", content: "Produce the requested Irish sounds, not a spoken description of them. For consonants, finish immediately after the release: never add any vowel. Preserve long á /aː/, é /eː/, í /iː/, ó /oː/, ú /uː/ and dental/broad/slender distinctions. Do not anglicise the word. The actual acoustic output must follow these requirements." },
-          { role: "user", content: prompt },
-        ],
-        max_completion_tokens: 8192,
-      }, { timeout: 60000, maxRetries: 0, signal: clipSignal });
-      },
-      { concurrency: 1, retries: 1, minTimeout: 1000, maxTimeout: 2000 },
-    );
-    const audio = completion.choices[0]?.message.audio;
-    if (!audio?.data) throw new Error("No audio returned by speech provider");
-    const bytes = Buffer.byteLength(audio.data, "base64");
-    if (bytes > 5 * 1024 * 1024 || bytes < 100) throw new Error("Invalid speech clip size");
-    await screenClip(lesson, input, audio.data, clipSignal);
+    let audio;
+    try {
+      audio = await generateElevenLabsSpeech(lesson, input, clipSignal);
+    } catch (error) {
+      if (error instanceof ElevenLabsSpeechError) throw new PronunciationError(error.status, error.message);
+      throw error;
+    }
+    const bytes = audio.bytes;
+    await screenClip(lesson, input, audio.audioBase64, clipSignal);
     clipSignal.throwIfAborted();
     const result = GeneratePronunciationAudioResponse.parse({
-      audioBase64: audio.data,
+      audioBase64: audio.audioBase64,
       mimeType: "audio/mpeg",
-      transcript: audio.transcript ?? "",
+      transcript: audio.transcript,
     });
     while (cacheBytes + bytes > MAX_AUDIO_BYTES && audioCache.size) {
       const oldest = audioCache.keys().next().value!;
