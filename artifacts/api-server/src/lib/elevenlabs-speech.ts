@@ -37,8 +37,17 @@ export function speechText(lesson: PronunciationLesson, input: PronunciationAudi
 
 /** Server-only authenticated proxy. No API key is read, stored or sent to the browser. */
 export async function generateElevenLabsSpeech(lesson: PronunciationLesson, input: PronunciationAudioInput, signal: AbortSignal) {
-  signal.throwIfAborted();
   const text = speechText(lesson, input);
+  return synthesize(text, input.kind === "coach" ? "en" : "ga", input.kind === "blend" ? 0.7 : input.kind === "coach" ? 1 : 0.85, signal);
+}
+
+export async function generateElevenLabsPhrase(text: string, signal: AbortSignal) {
+  // Send the actual Irish phrase, not an English translation or an instruction to read it.
+  return synthesize(text, "ga", 0.9, signal);
+}
+
+async function synthesize(text: string, language: "ga" | "en", speed: number, signal: AbortSignal) {
+  signal.throwIfAborted();
   const connectors = new ReplitConnectors();
   // The SDK's fetch adapter retains RequestInit.signal for cancellation and handles auth refresh.
   const proxyFetch = connectors.createProxyFetch("elevenlabs");
@@ -49,9 +58,9 @@ export async function generateElevenLabsSpeech(lesson: PronunciationLesson, inpu
     body: JSON.stringify({
       text,
       model_id: MODEL,
-      language_code: input.kind === "coach" ? "en" : "ga",
+      language_code: language,
       apply_text_normalization: "off",
-      voice_settings: { stability: 0.75, speed: input.kind === "blend" ? 0.7 : input.kind === "coach" ? 1 : 0.85 },
+      voice_settings: { stability: 0.75, speed },
     }),
   });
   if (!response.ok) {

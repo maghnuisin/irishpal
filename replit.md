@@ -42,11 +42,13 @@ A responsive web app that helps parents with little or no Irish support children
 - Curriculum topic library from Naíonáin Bheaga through Rang 6
 - Guided homework-help flow with plain-English explanations
 - Adaptive analysis of pasted homework or worksheet photos across Irish, maths through Irish, English, SESE, and mixed tasks
+- Homework photos can be captured in-app (rear camera preferred), previewed and retaken before use; gallery upload and native phone-camera fallback remain available. Camera tracks stop on capture/close/navigation; photos are sent for analysis only on explicit submission.
 - Class-appropriate parent prompts, child actions, understanding checks, and a concealed private answer check
 - Irish and English phrases shown together with pronunciation controls
 - Short practice activities with immediate feedback
 - Settings for child level, pronunciation, and local progress
 - Word pronunciation coach: sound-by-sound mouth cues, slow blending, whole-word audio, optional spoken parent guidance, and dictionary pronunciation references
+- Direct "Listen to this phrase" playback beside homework-result and library-topic phrases, with replay, stop, cancellation, one shared phrase player and transient caching
 
 ## User preferences
 

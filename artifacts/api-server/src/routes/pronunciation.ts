@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { PreparePronunciationBody, GeneratePronunciationAudioBody } from "@workspace/api-zod";
-import { prepareLesson, generateClip, PronunciationError } from "../lib/pronunciation";
+import { PreparePronunciationBody, GeneratePronunciationAudioBody, GeneratePhraseAudioBody } from "@workspace/api-zod";
+import { prepareLesson, generateClip, generatePhraseClip, PronunciationError } from "../lib/pronunciation";
 
 const router: IRouter = Router();
 let active = 0;
@@ -75,6 +75,20 @@ router.post("/pronunciation/audio", async (req, res): Promise<void> => {
     return;
   }
   await withLimit(req, res, (signal) => generateClip(parsed.data, signal));
+});
+
+router.post("/pronunciation/phrase", async (req, res): Promise<void> => {
+  const parsed = GeneratePhraseAudioBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Choose an Irish phrase of up to 600 characters and the Dublin/Leinster profile." });
+    return;
+  }
+  const text = parsed.data.text.normalize("NFC").trim().replace(/\s+/g, " ");
+  if (!/\p{L}/u.test(text) || !/^[\p{L}\p{M}\p{N}\s.,!?;:'"’‘“”()\-–—…/%€+=×÷]+$/u.test(text)) {
+    res.status(400).json({ error: "Use Irish text and ordinary punctuation only; audio instructions and markup are not supported." });
+    return;
+  }
+  await withLimit(req, res, (signal) => generatePhraseClip(text, signal));
 });
 
 export default router;

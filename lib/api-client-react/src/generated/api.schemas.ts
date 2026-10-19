@@ -5,6 +5,22 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type PhraseAudioInputDialect = typeof PhraseAudioInputDialect[keyof typeof PhraseAudioInputDialect];
+
+
+export const PhraseAudioInputDialect = {
+  'dublin-leinster': 'dublin-leinster',
+} as const;
+
+export interface PhraseAudioInput {
+  /**
+     * @minLength 1
+     * @maxLength 600
+     */
+  text: string;
+  dialect: PhraseAudioInputDialect;
+}
+
 export type PronunciationInputDialect = typeof PronunciationInputDialect[keyof typeof PronunciationInputDialect];
 
 

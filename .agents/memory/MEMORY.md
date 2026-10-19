@@ -1,1 +1,3 @@
 - [Irish audio verification](irish-audio-verification.md) — IPA transcripts can conceal acoustic errors; judge actual audio, not generation success.
+- [Pronunciation review approach](pronunciation-review-approach.md) — start phrase-voice iteration with the creator’s Irish-speaking feedback, without claiming educator validation.
+- [Homework photo workflow](homework-photo-workflow.md) — direct camera capture reduces parent steps; gallery upload must not be a required intermediate step.

@@ -9,6 +9,25 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Hear a complete Irish phrase using experimental ElevenLabs speech
+ */
+export const generatePhraseAudioBodyTextMax = 600;
+
+
+
+export const GeneratePhraseAudioBody = zod.object({
+  "text": zod.string().min(1).max(generatePhraseAudioBodyTextMax),
+  "dialect": zod.enum(['dublin-leinster'])
+})
+
+export const GeneratePhraseAudioResponse = zod.object({
+  "audioBase64": zod.string(),
+  "mimeType": zod.enum(['audio/mpeg']),
+  "transcript": zod.string()
+})
+
+
+/**
  * @summary Prepare a sound-to-word Irish pronunciation lesson
  */
 export const preparePronunciationBodyWordMax = 40;

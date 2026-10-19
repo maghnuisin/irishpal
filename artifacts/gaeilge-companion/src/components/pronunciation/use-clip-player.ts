@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { generatePronunciationAudio, type PronunciationAudioInput } from '@workspace/api-client-react';
+import { generatePronunciationAudio, type PronunciationAudio, type PronunciationAudioInput } from '@workspace/api-client-react';
 import { describeApiError } from './lesson-store';
 
 export type ClipStatus = 'idle' | 'loading' | 'playing' | 'blocked' | 'error';
@@ -17,6 +17,13 @@ export function clipKey(kind: string, index?: number) {
 
 /** One-clip-at-a-time HTMLAudioElement player with an in-memory clip cache. */
 export function useClipPlayer(onExpired: () => void) {
+  return useAudioClips<PronunciationAudioInput>((req, signal) => generatePronunciationAudio(req, { signal }), onExpired);
+}
+
+/** Shared player for lessons and complete phrases, with the same cancellation and media lifecycle. */
+export function useAudioClips<T>(load: (request: T, signal: AbortSignal) => Promise<PronunciationAudio>, onExpired?: () => void) {
+  const loaderRef = useRef(load);
+  loaderRef.current = load;
   const expiredRef = useRef(onExpired);
   expiredRef.current = onExpired;
 
@@ -71,7 +78,7 @@ export function useClipPlayer(onExpired: () => void) {
     setActive(null);
   }, [teardown]);
 
-  const play = useCallback(async (key: string, req: PronunciationAudioInput) => {
+  const play = useCallback(async (key: string, req: T) => {
     const my = ++token.current;
     teardown();
     setBlockedUrl(null);
@@ -82,15 +89,20 @@ export function useClipPlayer(onExpired: () => void) {
       try {
         const controller = new AbortController();
         requestRef.current = controller;
-        const res = await generatePronunciationAudio(req, { signal: controller.signal });
+        const res = await loaderRef.current(req, controller.signal);
         if (my !== token.current) return;
         requestRef.current = null;
         url = toUrl(res.audioBase64, res.mimeType);
+        if (cache.current.size >= 24) {
+          const first = cache.current.keys().next().value!;
+          URL.revokeObjectURL(cache.current.get(first)!);
+          cache.current.delete(first);
+        }
         cache.current.set(key, url);
       } catch (err) {
         if (my !== token.current) return;
         const info = describeApiError(err, 'We could not make that clip just now. Please try again.');
-        if (info.status === 404) { setActive(null); expiredRef.current(); return; }
+        if (info.status === 404 && expiredRef.current) { setActive(null); expiredRef.current(); return; }
         fail(key, info.message);
         return;
       }

@@ -1,17 +1,19 @@
-import { type ReactNode, useEffect, useState, useRef } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import {
-  ArrowLeft, ArrowRight, BookMarked, BookOpen, Camera, Check, CheckCircle2,
-  ChevronDown, CircleHelp, Compass, EyeOff, FileImage, GraduationCap,
+  ArrowLeft, ArrowRight, BookMarked, BookOpen, Check, CheckCircle2,
+  ChevronDown, CircleHelp, Compass, EyeOff, GraduationCap,
   Heart, Home, Lightbulb, ListChecks, Menu, MessageCircle, RotateCcw,
   Search, Settings, ShieldCheck, Sparkles, SlidersHorizontal, Type, Volume2, X, Zap,
 } from 'lucide-react';
 import { Link, Route, Switch, useLocation, useParams, Router as WouterRouter } from 'wouter';
 import NotFound from '@/pages/not-found';
 import PronunciationPage from '@/pages/pronunciation';
+import { PhraseAudioButton, PhraseAudioProvider } from '@/components/pronunciation/phrase-audio';
+import { HomeworkPhotoInput } from '@/components/homework/photo-input';
 import { RegionSettingsNote } from '@/components/pronunciation/region-selector';
 import { useAnalyseHomework, type HomeworkAnalysis, type HomeworkAnalysisInputClassLevel } from '@workspace/api-client-react';
 
@@ -164,7 +166,20 @@ function TopicDetailPage({ profile, completed, onComplete }: { profile: Profile;
   const [revealed, setRevealed] = useState(false);
   if (!topic) return <div className="py-20 text-center"><CircleHelp className="mx-auto text-[#b37b31]" /><h1 className="mt-4 font-display text-3xl">That topic has wandered off.</h1><Link href="/library" data-testid="link-back-library-missing" className="mt-4 inline-block text-sm font-bold text-[#568077]">Back to library</Link></div>;
   const isDone = completed.includes(topic.id);
-  return <div className="max-w-4xl"><button type="button" onClick={() => setLocation('/library')} data-testid="button-back-library" className="mb-7 inline-flex items-center gap-2 text-xs font-bold text-[#66817a] hover:text-[#173f43]"><ArrowLeft size={15} /> Back to library</button><div className="rounded-[26px] bg-[#173f43] p-6 text-[#fbf5ea] sm:p-10"><div className="flex flex-wrap items-start justify-between gap-5"><div><p className="mb-3 text-[11px] font-bold uppercase tracking-[.19em] text-[#e9b94f]">{topic.category} · {topic.level}</p><h1 className="font-display text-4xl leading-none tracking-[-.03em] sm:text-6xl">{topic.irishTitle}</h1><p className="mt-3 text-lg text-[#b9d2c3]">{topic.title}</p></div><div className="rounded-2xl border border-[#46706d] bg-[#204d51] p-3"><BookMarked size={24} className="text-[#e9b94f]" /></div></div><p className="mt-8 max-w-2xl text-[15px] leading-relaxed text-[#d7e7dd]">{topic.description}</p><div className="mt-8 rounded-2xl bg-[#f1dfbf] p-5 text-[#6a422d] sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#9f632f]">Say it together</span></div><p className="mt-4 font-display text-2xl leading-tight sm:text-3xl">“{topic.phrase}”</p><p className="mt-2 text-sm text-[#966947]">{topic.translation}</p></div></div><div className="mt-5 grid gap-5 md:grid-cols-[1fr_.8fr]"><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6"><div className="flex items-center gap-2 text-[#b37b31]"><MessageCircle size={18} /><p className="text-[11px] font-bold uppercase tracking-[.17em]">A gentle prompt</p></div><h2 className="mt-3 font-display text-2xl text-[#173f43]">Help them discover it</h2><p className="mt-3 text-sm leading-relaxed text-[#647872]">Ask your child: <span className="font-semibold text-[#315e5d]">“{topic.parentTip}”</span></p><div className="mt-5 flex flex-wrap gap-3"><button type="button" onClick={() => setRevealed((value) => !value)} data-testid="button-reveal-guidance" className="inline-flex items-center gap-2 rounded-xl bg-[#e9b94f] px-4 py-3 text-xs font-bold text-[#173f43] transition hover:bg-[#efc875]">{revealed ? 'Hide guidance' : 'Help me understand this'} <Lightbulb size={15} /></button>{!isDone && <button type="button" onClick={() => onComplete(topic.id)} data-testid={`button-mark-complete-${topic.id}`} className="inline-flex items-center gap-2 rounded-xl border border-[#c8dbcc] px-4 py-3 text-xs font-bold text-[#47776c] hover:bg-[#edf4ea]"><Check size={15} /> Mark complete</button>}</div>{revealed && <div className="mt-5 rounded-xl border-l-4 border-[#d89d38] bg-[#fff8e9] p-4 text-sm leading-relaxed text-[#6a5b42] rise-in"><p className="font-bold text-[#8e6429]">The bit to notice</p><p className="mt-1">You do not need to translate every word. Listen for the shape of the sentence, then let your child show you what they recognise. Ask “what part do you know already?”</p></div>}</section><aside className="rounded-2xl bg-[#dce9d8] p-6"><div className="flex items-center gap-2 text-[#487b6b]"><GraduationCap size={18} /><p className="text-[11px] font-bold uppercase tracking-[.17em]">For the grown-up</p></div><p className="mt-4 font-display text-xl leading-tight text-[#24555a]">{topic.parentTip}</p><div className="mt-5 border-t border-[#bdd6c0] pt-4 text-xs text-[#5c8075]"><span className="font-bold">Remember:</span> your job is to make space for their thinking, not to be perfect.</div></aside></div></div>;
+  return <div className="max-w-4xl">
+    <button type="button" onClick={() => setLocation('/library')} data-testid="button-back-library" className="mb-7 inline-flex items-center gap-2 text-xs font-bold text-[#66817a] hover:text-[#173f43]"><ArrowLeft size={15} /> Back to library</button>
+    <div className="rounded-[26px] bg-[#173f43] p-6 text-[#fbf5ea] sm:p-10">
+      <div className="flex flex-wrap items-start justify-between gap-5"><div><p className="mb-3 text-[11px] font-bold uppercase tracking-[.19em] text-[#e9b94f]">{topic.category} · {topic.level}</p><h1 className="font-display text-4xl leading-none tracking-[-.03em] sm:text-6xl">{topic.irishTitle}</h1><p className="mt-3 text-lg text-[#b9d2c3]">{topic.title}</p></div><div className="rounded-2xl border border-[#46706d] bg-[#204d51] p-3"><BookMarked size={24} className="text-[#e9b94f]" /></div></div>
+      <p className="mt-8 max-w-2xl text-[15px] leading-relaxed text-[#d7e7dd]">{topic.description}</p>
+      <div className="mt-8 rounded-2xl bg-[#f1dfbf] p-5 text-[#6a422d] sm:p-6">
+        <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#9f632f]">Say it together</span>
+        <p lang="ga" className="mt-4 font-display text-2xl leading-tight sm:text-3xl">“{topic.phrase}”</p>
+        <p className="mt-2 text-sm text-[#966947]">{topic.translation}</p>
+        <PhraseAudioButton text={topic.phrase} testId={`button-listen-topic-${topic.id}`} />
+      </div>
+    </div>
+    <div className="mt-5 grid gap-5 md:grid-cols-[1fr_.8fr]"><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6"><div className="flex items-center gap-2 text-[#b37b31]"><MessageCircle size={18} /><p className="text-[11px] font-bold uppercase tracking-[.17em]">A gentle prompt</p></div><h2 className="mt-3 font-display text-2xl text-[#173f43]">Help them discover it</h2><p className="mt-3 text-sm leading-relaxed text-[#647872]">Ask your child: <span className="font-semibold text-[#315e5d]">“{topic.parentTip}”</span></p><div className="mt-5 flex flex-wrap gap-3"><button type="button" onClick={() => setRevealed((value) => !value)} data-testid="button-reveal-guidance" className="inline-flex items-center gap-2 rounded-xl bg-[#e9b94f] px-4 py-3 text-xs font-bold text-[#173f43] transition hover:bg-[#efc875]">{revealed ? 'Hide guidance' : 'Help me understand this'} <Lightbulb size={15} /></button>{!isDone && <button type="button" onClick={() => onComplete(topic.id)} data-testid={`button-mark-complete-${topic.id}`} className="inline-flex items-center gap-2 rounded-xl border border-[#c8dbcc] px-4 py-3 text-xs font-bold text-[#47776c] hover:bg-[#edf4ea]"><Check size={15} /> Mark complete</button>}</div>{revealed && <div className="mt-5 rounded-xl border-l-4 border-[#d89d38] bg-[#fff8e9] p-4 text-sm leading-relaxed text-[#6a5b42] rise-in"><p className="font-bold text-[#8e6429]">The bit to notice</p><p className="mt-1">You do not need to translate every word. Listen for the shape of the sentence, then let your child show you what they recognise. Ask “what part do you know already?”</p></div>}</section><aside className="rounded-2xl bg-[#dce9d8] p-6"><div className="flex items-center gap-2 text-[#487b6b]"><GraduationCap size={18} /><p className="text-[11px] font-bold uppercase tracking-[.17em]">For the grown-up</p></div><p className="mt-4 font-display text-xl leading-tight text-[#24555a]">{topic.parentTip}</p><div className="mt-5 border-t border-[#bdd6c0] pt-4 text-xs text-[#5c8075]"><span className="font-bold">Remember:</span> your job is to make space for their thinking, not to be perfect.</div></aside></div>
+  </div>;
 }
 
 function HelpLoadingState() {
@@ -247,11 +262,12 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
               <ul className="space-y-5">
                 {analysis.phrases.map((phrase, idx) => (
                   <li key={idx} className="border-b border-[#e5d0ab] pb-5 last:border-0 last:pb-0">
-                    <p className="font-display text-[22px] leading-tight text-[#5a3623]">{phrase.irish}</p>
+                    <p lang="ga" className="font-display text-[22px] leading-tight text-[#5a3623]">{phrase.irish}</p>
                     {profile.phoneticsEnabled && phrase.phonetic && (
                       <p className="mt-1.5 font-mono text-xs text-[#966947] opacity-90 tracking-wide">[{phrase.phonetic}]</p>
                     )}
                     <p className="mt-2 text-sm text-[#8e6429]">{phrase.english}</p>
+                    <PhraseAudioButton text={phrase.irish} testId={`button-listen-phrase-${idx}`} />
                     <PhraseWordLinks irish={phrase.irish} index={idx} />
                   </li>
                 ))}
@@ -328,44 +344,18 @@ function HelpPage({ profile }: { profile: Profile }) {
   const [parentContext, setParentContext] = useState('');
   const [imageDataUrl, setImageDataUrl] = useState('');
   const [imageName, setImageName] = useState('');
-  const [fileError, setFileError] = useState('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   const analyseMutation = useAnalyseHomework();
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFileError('');
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setFileError('Please select a JPEG, PNG, or WebP image.');
-      return;
-    }
-
-    if (file.size > 8 * 1024 * 1024) {
-      setFileError('Image must be less than 8 MB.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setImageDataUrl(event.target?.result as string);
-      setImageName(file.name);
-    };
-    reader.readAsDataURL(file);
-  };
 
   const removeImage = () => {
     setImageDataUrl('');
     setImageName('');
-    setFileError('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!homeworkText.trim() && !imageDataUrl) return;
+    if (photoBusy || (!homeworkText.trim() && !imageDataUrl)) return;
 
     analyseMutation.mutate({
       data: {
@@ -382,7 +372,7 @@ function HelpPage({ profile }: { profile: Profile }) {
     setParentContext('');
     setImageDataUrl('');
     setImageName('');
-    setFileError('');
+    setPhotoBusy(false);
     analyseMutation.reset();
   };
 
@@ -396,7 +386,7 @@ function HelpPage({ profile }: { profile: Profile }) {
 
   return (
     <div className="max-w-3xl">
-      <PageHeading eyebrow="Cabhair / homework help" title="What did they bring home?" description="Paste the text or upload a photo of the worksheet. We’ll untangle it together." />
+      <PageHeading eyebrow="Cabhair / homework help" title="What did they bring home?" description="Take a photo of a lesson page, choose one from your gallery, or paste the text. We’ll untangle it together." />
       
       <form onSubmit={handleSubmit} className="space-y-6 rise-in">
         {analyseMutation.isError && (
@@ -424,27 +414,7 @@ function HelpPage({ profile }: { profile: Profile }) {
             <span className="h-px flex-1 bg-[#e5d9c9]" />
           </div>
 
-          <div className="mt-5">
-            {imageDataUrl ? (
-              <div className="flex items-center justify-between rounded-xl border border-[#c4d8c9] bg-[#eef5e9] p-3 pl-4 rise-in">
-                <div className="flex items-center gap-3">
-                  <FileImage size={18} className="text-[#598d72]" />
-                  <span className="text-sm font-semibold text-[#315e5d] truncate max-w-[200px] sm:max-w-[300px]">{imageName}</span>
-                </div>
-                <button type="button" onClick={removeImage} className="rounded-lg p-2 text-[#a66049] hover:bg-[#fbeee8] transition" title="Remove image" data-testid="button-remove-image">
-                  <X size={16} />
-                </button>
-              </div>
-            ) : (
-              <div className="flex justify-center">
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/jpeg, image/png, image/webp" className="hidden" id="worksheet-upload" data-testid="input-worksheet-upload" />
-                <label htmlFor="worksheet-upload" className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#c4d8c9] bg-[#fbf8f1] px-4 py-6 text-sm font-bold text-[#47776c] transition hover:bg-[#edf5e9] hover:border-[#8ab599]">
-                  <Camera size={18} /> Upload worksheet photo
-                </label>
-              </div>
-            )}
-            {fileError && <p className="mt-3 text-center text-xs font-semibold text-[#a66049] rise-in">{fileError}</p>}
-          </div>
+          <HomeworkPhotoInput imageDataUrl={imageDataUrl} imageName={imageName} onSelect={({ dataUrl, name }) => { setImageDataUrl(dataUrl); setImageName(name); }} onClear={removeImage} onBusyChange={setPhotoBusy} />
         </div>
 
         <div className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-5 sm:p-7 transition-all focus-within:border-[#c7d9c6] focus-within:shadow-[0_8px_20px_hsl(187_36%_18%/.04)]">
@@ -463,7 +433,7 @@ function HelpPage({ profile }: { profile: Profile }) {
 
         <button 
            type="submit" 
-           disabled={!homeworkText.trim() && !imageDataUrl}
+           disabled={photoBusy || (!homeworkText.trim() && !imageDataUrl)}
            className="group inline-flex items-center gap-2 rounded-xl bg-[#173f43] px-6 py-4 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] transition hover:-translate-y-0.5 hover:shadow-[0_6px_0_#0e292b] disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_4px_0_#0e292b]"
            data-testid="button-analyse-homework"
         >
@@ -516,7 +486,7 @@ function App() {
   const onComplete = (id: string) => { setCompleted((current) => { const next = current.includes(id) ? current : [...current, id]; try { window.localStorage.setItem('gaeilge-completed', JSON.stringify(next)); } catch { /* ignore */ } return next; }); };
   const clearProgress = () => { setCompleted([]); try { window.localStorage.removeItem('gaeilge-completed'); } catch { /* ignore */ } };
   const notify = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2200); };
-  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Shell profile={profile}><ErrorBoundary resetKey={location.pathname}><RouterView profile={profile} setProfile={setProfile} completed={completed} onComplete={onComplete} clearProgress={clearProgress} notify={notify} /></ErrorBoundary></Shell></WouterRouter><Toaster />{notice && <div className="fixed bottom-24 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-xs font-bold text-[#fbf5ea] shadow-xl lg:bottom-6" data-testid="status-notice"><Check size={15} className="text-[#e9b94f]" />{notice}</div>}</TooltipProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Shell profile={profile}><ErrorBoundary resetKey={location.pathname}><PhraseAudioProvider><RouterView profile={profile} setProfile={setProfile} completed={completed} onComplete={onComplete} clearProgress={clearProgress} notify={notify} /></PhraseAudioProvider></ErrorBoundary></Shell></WouterRouter><Toaster />{notice && <div className="fixed bottom-24 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-xs font-bold text-[#fbf5ea] shadow-xl lg:bottom-6" data-testid="status-notice"><Check size={15} className="text-[#e9b94f]" />{notice}</div>}</TooltipProvider></QueryClientProvider>;
 }
 
 export default App;

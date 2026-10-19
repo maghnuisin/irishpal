@@ -13,6 +13,29 @@ tags:
   - name: homework
     description: Adaptive homework support
 paths:
+  /pronunciation/phrase:
+    post:
+      operationId: generatePhraseAudio
+      summary: Hear a complete Irish phrase using experimental ElevenLabs speech
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhraseAudioInput"
+      responses:
+        "200":
+          description: Transient phrase audio; not educator-reviewed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PronunciationAudio"
+        "400":
+          description: Invalid or overlong phrase
+        "429":
+          description: Speech service busy or credit limit reached
+        "502":
+          description: Speech unavailable or clip withheld
   /pronunciation/lesson:
     post:
       operationId: preparePronunciation
@@ -107,6 +130,12 @@ paths:
                 $ref: "#/components/schemas/ApiError"
 components:
   schemas:
+    PhraseAudioInput:
+      type: object
+      required: [text, dialect]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 600 }
+        dialect: { type: string, enum: [dublin-leinster] }
     PronunciationInput:
       type: object
       required: [word, dialect, classLevel]
