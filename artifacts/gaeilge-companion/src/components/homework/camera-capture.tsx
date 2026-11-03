@@ -244,7 +244,7 @@ export function CameraCapture({
         >
           <header className="flex items-start justify-between gap-3 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#e9b94f]">Grianghraf / photo</p>
+              <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#e9b94f]">Photo</p>
               <DialogTitle className="font-display mt-1 text-xl font-semibold text-[#fbf5ea]">
                 {phase === 'captured' ? 'Can you read it clearly?' : 'Photograph the page'}
               </DialogTitle>

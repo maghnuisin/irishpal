@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { BookOpen, Camera, Menu, MoreHorizontal, Settings, Volume2, X, Zap } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
+import { IrishText } from '@/components/irish/irish-text';
 
 type ShellProfile = { firstName: string; level: string };
 
@@ -69,10 +70,13 @@ export function Shell({ children, profile }: { children: ReactNode; profile: She
       <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between border-b border-[#e5dccd] bg-[#f6f0e5]/90 px-4 backdrop-blur-md sm:px-8 lg:px-12">
         <div className="lg:hidden"><Logo /></div>
         <div className="hidden text-sm font-semibold text-[#6d827c] lg:block">Helping {profile.firstName || 'your child'} with tonight’s Irish</div>
-        <Link href="/settings" data-testid="link-settings-header" aria-label="Settings" className="flex items-center gap-2 rounded-full border border-[#e5dccd] bg-[#fbf8f1] py-1 pl-1 pr-3 text-xs font-semibold hover:bg-[#f1e8d8]">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#d8e8d9] text-xs font-bold text-[#24555a]">{(profile.firstName || '?').slice(0, 1)}</span>
-          <span className="hidden sm:inline">{profile.firstName}</span><span className="text-[10px] text-[#879690]">{profile.level}</span>
-        </Link>
+        <div className="flex items-center gap-2 rounded-full border border-[#e5dccd] bg-[#fbf8f1] py-1 pl-1 pr-3 text-xs font-semibold">
+          <Link href="/settings" data-testid="link-settings-header" aria-label="Settings" className="flex items-center gap-2 rounded-full hover:text-[#b36b45]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#d8e8d9] text-xs font-bold text-[#24555a]">{(profile.firstName || '?').slice(0, 1)}</span>
+            <span className="hidden sm:inline">{profile.firstName}</span>
+          </Link>
+          <span className="text-[10px] text-[#879690]" data-testid="text-header-level"><IrishText text={profile.level} testId="header-level" /></span>
+        </div>
       </header>
       <main className="mx-auto max-w-[1240px] px-4 py-6 pb-28 sm:px-8 lg:px-12 lg:py-10 lg:pb-12">{children}</main>
     </div>

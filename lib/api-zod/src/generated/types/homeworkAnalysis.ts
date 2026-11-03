@@ -22,4 +22,10 @@ export interface HomeworkAnalysis {
   checkUnderstanding: string[];
   answerCheck: AnswerCheck;
   safetyNote: string;
+  /**
+     * @maxItems 180
+     * @items.minLength 1
+     * @items.maxLength 4000
+     */
+  irishSegments?: string[];
 }

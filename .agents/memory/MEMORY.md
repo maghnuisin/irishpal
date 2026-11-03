@@ -2,3 +2,4 @@
 - [Pronunciation review approach](pronunciation-review-approach.md) — start phrase-voice iteration with the creator’s Irish-speaking feedback, without claiming educator validation.
 - [Homework photo workflow](homework-photo-workflow.md) — direct camera capture reduces parent steps; gallery upload must not be a required intermediate step.
 - [Parent-facing branding](parent-facing-branding.md) — Irish spelling in the name may intimidate parents seeking help; prioritize approachable English naming.
+- [Irish word help](irish-word-help.md) — every displayed Irish word should offer an English meaning and optional word audio.

@@ -25,16 +25,16 @@ export function PhraseAudioProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function PhraseAudioButton({ text, testId }: { text: string; testId: string }) {
+export function PhraseAudioButton({ text, testId, label = 'Listen to this phrase', compact = false }: { text: string; testId: string; label?: string; compact?: boolean }) {
   const player = useContext(PhraseAudioContext);
   useEffect(() => () => { player?.stop(); }, [player?.stop, text]);
   if (!player) throw new Error('PhraseAudioButton requires PhraseAudioProvider');
   const key = text.normalize('NFC').trim().replace(/\s+/g, ' ');
   const error = player.errors[key];
   return (
-    <div className="mt-3" role="group" aria-label={`Irish phrase audio: ${text}`}>
+    <div className={compact ? 'mt-2' : 'mt-3'} role="group" aria-label={`Irish audio: ${text}`}>
       <ClipButton
-        label="Listen to this phrase"
+        label={label}
         tone="dark"
         status={player.statusOf(key)}
         replayed={!!player.played[key]}
@@ -42,7 +42,7 @@ export function PhraseAudioButton({ text, testId }: { text: string; testId: stri
         onPlay={() => void player.play(key, { text: key, dialect: 'dublin-leinster' })}
         onStop={player.stop}
       />
-      <p className="mt-2 text-[11px] leading-relaxed text-[#8e6429]">ElevenLabs · Experimental Irish audio, not teacher-reviewed. Follow your child’s teacher.</p>
+      <p className={`mt-2 leading-relaxed text-[#8e6429] ${compact ? 'text-[10px]' : 'text-[11px]'}`}>ElevenLabs · Experimental Irish audio, not teacher-reviewed. Follow your child’s teacher.</p>
       {error && <p role="alert" className="mt-2 max-w-md text-xs font-semibold text-[#934f3e]" data-testid={`${testId}-error`}>{error}</p>}
     </div>
   );

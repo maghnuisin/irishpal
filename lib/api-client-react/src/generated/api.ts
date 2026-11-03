@@ -24,6 +24,8 @@ import type {
   HealthStatus,
   HomeworkAnalysis,
   HomeworkAnalysisInput,
+  IrishWordInput,
+  IrishWordMeaning,
   PhraseAudioInput,
   PronunciationAudio,
   PronunciationAudioInput,
@@ -57,6 +59,94 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getLookupIrishWordUrl = () => {
+
+
+
+
+  return `/api/irish/word`
+}
+
+/**
+ * @summary Explain one Irish word in its original sentence
+ */
+export const lookupIrishWord = async (irishWordInput: IrishWordInput, options?: Parameters<typeof customFetch>[1]): Promise<IrishWordMeaning> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<IrishWordMeaning>(getLookupIrishWordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(irishWordInput)
+  }
+);}
+
+
+
+
+
+export const getLookupIrishWordMutationKey = () => ['lookupIrishWord'] as const;
+
+export const getLookupIrishWordMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupIrishWord>>, TError,LookupIrishWordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof lookupIrishWord>>, TError,LookupIrishWordMutationVariables, TContext> => {
+
+const mutationKey = getLookupIrishWordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof lookupIrishWord>>, LookupIrishWordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  lookupIrishWord(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LookupIrishWordMutationResult = NonNullable<Awaited<ReturnType<typeof lookupIrishWord>>>
+    export type LookupIrishWordMutationBody = BodyType<IrishWordInput>
+    export type LookupIrishWordMutationError = ErrorType<void>
+    export type LookupIrishWordMutationVariables = {data: BodyType<IrishWordInput>}
+
+    /**
+ * @summary Explain one Irish word in its original sentence
+ */
+export const useLookupIrishWord = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupIrishWord>>, TError,LookupIrishWordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof lookupIrishWord>>,
+        TError,
+        LookupIrishWordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLookupIrishWordMutationOptions(options));
+    }
 
 export const getGeneratePhraseAudioUrl = () => {
 

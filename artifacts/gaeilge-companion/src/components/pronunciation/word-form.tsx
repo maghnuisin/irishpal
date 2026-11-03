@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2, Mic } from 'lucide-react';
 import { EXAMPLE_WORDS } from './copy';
+import { IrishText } from '@/components/irish/irish-text';
 
 const schema = z.object({
   word: z.string().trim().min(1, 'Type one Irish word to begin.').max(40, 'Keep it to 40 characters or fewer.')
@@ -31,7 +32,7 @@ export function WordForm({ initialWord, pending, onSubmit }: Props) {
           disabled={pending}
           aria-invalid={!!err}
           aria-describedby="pronunciation-word-help"
-          placeholder="e.g. bád"
+          placeholder="Type one word"
           data-testid="input-pronunciation-word"
           className="h-14 flex-1 rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] px-4 font-display text-2xl text-[#173f43] outline-none placeholder:text-[#b3b5a8] focus:ring-2 focus:ring-[#e9b94f] disabled:opacity-60"
         />
@@ -46,7 +47,10 @@ export function WordForm({ initialWord, pending, onSubmit }: Props) {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="text-[11px] font-bold uppercase tracking-[.14em] text-[#91a099]">Try</span>
         {EXAMPLE_WORDS.map((w) => (
-          <button key={w} type="button" disabled={pending} onClick={() => { form.setValue('word', w, { shouldValidate: true }); form.handleSubmit((v) => onSubmit(v.word.trim()))(); }} data-testid={`button-example-${w}`} className="rounded-full border border-[#c8dbcc] bg-[#eef5e9] px-3.5 py-1.5 font-display text-lg text-[#24555a] transition hover:bg-[#dce9d8] disabled:opacity-60">{w}</button>
+          <span key={w} className="inline-flex items-center gap-1.5 rounded-full border border-[#c8dbcc] bg-[#eef5e9] py-1 pl-3.5 pr-1 font-display text-lg text-[#24555a]">
+            <IrishText text={w} testId={`example-${w}`} />
+            <button type="button" disabled={pending} onClick={() => { form.setValue('word', w, { shouldValidate: true }); form.handleSubmit((v) => onSubmit(v.word.trim()))(); }} aria-label={`Break ${w} into sounds`} data-testid={`button-example-${w}`} className="rounded-full bg-[#dce9d8] px-2.5 py-1 font-sans text-[10px] font-bold uppercase tracking-[.1em] text-[#24555a] transition hover:bg-[#c8dbcc] disabled:opacity-60">Use</button>
+          </span>
         ))}
       </div>
     </form>

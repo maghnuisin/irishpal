@@ -60,7 +60,9 @@ export async function prepareLesson(word: string, classLevel: string, signal: Ab
         systemInstruction: `You teach Irish phonics to a parent with no Irish.
 Prepare ONE word in contemporary Irish, with a Dublin/Leinster Gaelscoil school-use target.
 There is no single established Dublin/Leinster native dialect voice; do not invent one or promise regional authenticity.
-Return JSON only: {"meaning":"plain English meaning","ipa":"whole word IPA","sounds":[{"grapheme":"consecutive spelling chunk","ipa":"actual phoneme IPA","tip":"short English mouth-position cue"}],"blendTip":"short English instruction for joining sounds","coachText":"short warm English spoken guidance with the Irish word","recognised":true}.
+Return JSON only: {"meaning":"plain English meaning","ipa":"whole word IPA","sounds":[{"grapheme":"consecutive spelling chunk","ipa":"actual phoneme IPA","tip":"short English mouth-position cue"}],"blendTip":"short English instruction for joining sounds","coachText":"short warm English spoken guidance with the Irish word","irishSegments":["exact Irish words or passages occurring inside the English tips, coachText, meaning or blendTip"],"recognised":true}.
+Include every Irish passage in irishSegments, copied exactly with case and fadas preserved. Prefer complete Irish passages over isolated short words. Do not include English-only text, IPA, or isolated sound/grapheme chunks: they are not words. This is used only for clickable word translations, not spoken audio.
+Enclose Irish examples inside English prose in quotation marks, especially isolated words that are also English words, so the interface can distinguish them from the English explanation.
 If the word is not recognisable Irish or pronunciation is too uncertain, return {"recognised":false}.
 Each sound is a phoneme, not an alphabet letter name. Preserve broad/slender consonants, lenition, vowel length, and fadas.
 Group digraphs and silent/supporting vowels into their sound's grapheme. One spelling chunk may be multiple letters.

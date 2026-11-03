@@ -5,6 +5,31 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface IrishWordInput {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  word: string;
+  /** @maxLength 1200 */
+  context?: string;
+}
+
+export interface IrishWordMeaning {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  word: string;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  english: string;
+  /** @maxLength 600 */
+  note: string;
+}
+
 export type PhraseAudioInputDialect = typeof PhraseAudioInputDialect[keyof typeof PhraseAudioInputDialect];
 
 
@@ -65,6 +90,12 @@ export interface PronunciationLesson {
   sounds: IrishSound[];
   blendTip: string;
   coachText: string;
+  /**
+     * @maxItems 120
+     * @items.minLength 1
+     * @items.maxLength 2000
+     */
+  irishSegments?: string[];
   reviewNote: string;
   expiresAt: string;
 }
@@ -176,5 +207,11 @@ export interface HomeworkAnalysis {
   checkUnderstanding: string[];
   answerCheck: AnswerCheck;
   safetyNote: string;
+  /**
+     * @maxItems 180
+     * @items.minLength 1
+     * @items.maxLength 4000
+     */
+  irishSegments?: string[];
 }
 

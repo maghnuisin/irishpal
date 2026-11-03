@@ -13,6 +13,29 @@ tags:
   - name: homework
     description: Adaptive homework support
 paths:
+  /irish/word:
+    post:
+      operationId: lookupIrishWord
+      summary: Explain one Irish word in its original sentence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IrishWordInput"
+      responses:
+        "200":
+          description: A contextual English meaning, not a certified dictionary entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IrishWordMeaning"
+        "400":
+          description: Invalid or unrecognised Irish word
+        "429":
+          description: Word lookup is busy
+        "502":
+          description: Translation service unavailable
   /pronunciation/phrase:
     post:
       operationId: generatePhraseAudio
@@ -130,6 +153,19 @@ paths:
                 $ref: "#/components/schemas/ApiError"
 components:
   schemas:
+    IrishWordInput:
+      type: object
+      required: [word]
+      properties:
+        word: { type: string, minLength: 1, maxLength: 40 }
+        context: { type: string, maxLength: 1200 }
+    IrishWordMeaning:
+      type: object
+      required: [word, english, note]
+      properties:
+        word: { type: string, minLength: 1, maxLength: 40 }
+        english: { type: string, minLength: 1, maxLength: 300 }
+        note: { type: string, maxLength: 600 }
     PhraseAudioInput:
       type: object
       required: [text, dialect]
@@ -167,6 +203,10 @@ components:
             $ref: "#/components/schemas/IrishSound"
         blendTip: { type: string }
         coachText: { type: string }
+        irishSegments:
+          type: array
+          maxItems: 120
+          items: { type: string, minLength: 1, maxLength: 2000 }
         reviewNote: { type: string }
         expiresAt: { type: string }
     PronunciationAudioInput:
@@ -282,6 +322,10 @@ components:
           $ref: "#/components/schemas/AnswerCheck"
         safetyNote:
           type: string
+        irishSegments:
+          type: array
+          maxItems: 180
+          items: { type: string, minLength: 1, maxLength: 4000 }
       required:
         - title
         - subject

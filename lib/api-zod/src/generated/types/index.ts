@@ -16,6 +16,8 @@ export * from './homeworkAnalysisInputClassLevel';
 export * from './homeworkAnalysisSubject';
 export * from './homeworkPhrase';
 export * from './irishSound';
+export * from './irishWordInput';
+export * from './irishWordMeaning';
 export * from './phraseAudioInput';
 export * from './phraseAudioInputDialect';
 export * from './pronunciationAudio';

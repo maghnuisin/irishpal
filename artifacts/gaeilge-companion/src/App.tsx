@@ -7,7 +7,7 @@ import {
   ArrowLeft, ArrowRight, BookMarked, Check, CheckCircle2,
   ChevronDown, CircleHelp, Compass, EyeOff, GraduationCap,
   Lightbulb, ListChecks, MessageCircle, RotateCcw,
-  Search, ShieldCheck, Sparkles, SlidersHorizontal, Type, Volume2,
+  Search, ShieldCheck, Sparkles, SlidersHorizontal, Type,
 } from 'lucide-react';
 import { Link, Route, Switch, useLocation, useParams, Router as WouterRouter } from 'wouter';
 import NotFound from '@/pages/not-found';
@@ -15,6 +15,7 @@ import PronunciationPage from '@/pages/pronunciation';
 import { PhraseAudioButton, PhraseAudioProvider } from '@/components/pronunciation/phrase-audio';
 import { HomeworkPhotoInput, PHOTO_PRIVACY_NOTE } from '@/components/homework/photo-input';
 import { Shell } from '@/components/layout/app-shell';
+import { IrishText, IrishWordHint, LEVEL_ENGLISH, MixedIrishText } from '@/components/irish/irish-text';
 import { RegionSettingsNote } from '@/components/pronunciation/region-selector';
 import { useAnalyseHomework, type HomeworkAnalysis, type HomeworkAnalysisInputClassLevel } from '@workspace/api-client-react';
 
@@ -24,7 +25,7 @@ type Topic = {
   id: string; title: string; irishTitle: string; category: Category; level: Level;
   description: string; phrase: string; translation: string; parentTip: string; completed: boolean;
 };
-type PracticeItem = { id: string; prompt: string; answer: string; options: string[]; explanation: string; completed: boolean };
+type PracticeItem = { id: string; prompt: string; answer: string; options: string[]; explanation: string; completed: boolean; promptIrish?: string[]; explanationIrish: string[]; irishOptions: boolean };
 type Profile = { level: Level; firstName: string; phoneticsEnabled: boolean };
 
 const levels: Level[] = ['Naíonáin Bheaga', 'Naíonáin Mhóra', 'Rang 1', 'Rang 2', 'Rang 3', 'Rang 4', 'Rang 5', 'Rang 6'];
@@ -41,10 +42,10 @@ const topics: Topic[] = [
 ];
 
 const practiceItems: PracticeItem[] = [
-  { id: 'p1', prompt: 'How do you say “Hello” in Irish?', answer: 'Dia duit', options: ['Dia duit', 'Slán agat', 'Go raibh maith agat'], explanation: 'Dia duit means hello. The reply is Dia is Muire duit.', completed: false },
-  { id: 'p2', prompt: 'Choose the phrase for “It is raining today.”', answer: 'Tá sé ag cur báistí inniu.', options: ['Tá sé te inniu.', 'Tá sé ag cur báistí inniu.', 'Tá an ghrian ag taitneamh.'], explanation: 'Tá sé ag cur báistí inniu is the everyday phrase for “It is raining today.”', completed: false },
-  { id: 'p3', prompt: 'What does “mo theaghlach” mean?', answer: 'my family', options: ['my school', 'my family', 'my book'], explanation: 'Mo means my, and teaghlach means family.', completed: false },
-  { id: 'p4', prompt: 'Complete: Tá ___ úll agam. (five)', answer: 'cúig', options: ['trí', 'cúig', 'deich'], explanation: 'Cúig means five. Tá cúig úll agam means I have five apples.', completed: false },
+  { id: 'p1', prompt: 'How do you say “Hello” in Irish?', answer: 'Dia duit', options: ['Dia duit', 'Slán agat', 'Go raibh maith agat'], explanation: 'Dia duit means hello. The reply is Dia is Muire duit.', completed: false, explanationIrish: ['Dia duit', 'Dia is Muire duit'], irishOptions: true },
+  { id: 'p2', prompt: 'Choose the phrase for “It is raining today.”', answer: 'Tá sé ag cur báistí inniu.', options: ['Tá sé te inniu.', 'Tá sé ag cur báistí inniu.', 'Tá an ghrian ag taitneamh.'], explanation: 'Tá sé ag cur báistí inniu is the everyday phrase for “It is raining today.”', completed: false, explanationIrish: ['Tá sé ag cur báistí inniu'], irishOptions: true },
+  { id: 'p3', prompt: 'What does “mo theaghlach” mean?', answer: 'my family', options: ['my school', 'my family', 'my book'], explanation: '“Mo” means my, and teaghlach means family.', completed: false, promptIrish: ['mo theaghlach'], explanationIrish: ['Mo', 'teaghlach'], irishOptions: false },
+  { id: 'p4', prompt: 'Complete: Tá ___ úll agam. (five)', answer: 'cúig', options: ['trí', 'cúig', 'deich'], explanation: 'Cúig means five. Tá cúig úll agam means I have five apples.', completed: false, promptIrish: ['Tá ___ úll agam.'], explanationIrish: ['Tá cúig úll agam', 'Cúig'], irishOptions: true },
 ];
 
 const queryClient = new QueryClient();
@@ -54,7 +55,7 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow: string;
 }
 
 function TopicCard({ topic, onComplete, index = 0 }: { topic: Topic; onComplete: (id: string) => void; index?: number }) {
-  return <article className={`group flex flex-col rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-5 transition duration-300 hover:-translate-y-1 hover:border-[#c6d6c5] hover:shadow-[0_10px_24px_hsl(187_36%_18%/.08)] rise-in rise-in-delay-${Math.min(index + 1, 3)}`}><div className="mb-5 flex items-start justify-between"><span className="rounded-full bg-[#edf3e9] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-[#568077]">{topic.category}</span>{topic.completed ? <CheckCircle2 size={19} className="text-[#598d72]" /> : <span className="text-[11px] text-[#9b9e93]">{topic.level}</span>}</div><Link href={`/library/${topic.id}`} data-testid={`link-topic-${topic.id}`} className="flex-1"><h3 className="font-display text-[23px] leading-tight text-[#173f43] group-hover:text-[#b36b45]">{topic.irishTitle}</h3><p className="mt-1 text-xs font-semibold text-[#7b8e86]">{topic.title}</p><p className="mt-3 line-clamp-2 text-[13px] leading-relaxed text-[#6f817a]">{topic.description}</p></Link><div className="mt-5 flex items-center justify-between border-t border-[#eee6d9] pt-3"><Link href={`/library/${topic.id}`} data-testid={`link-open-topic-${topic.id}`} className="text-xs font-bold text-[#568077]">Open topic <ArrowRight size={13} className="ml-1 inline" /></Link>{!topic.completed && <button type="button" onClick={() => onComplete(topic.id)} data-testid={`button-complete-topic-${topic.id}`} className="rounded-lg p-1.5 text-[#9aa69b] transition hover:bg-[#e8f0e4] hover:text-[#568077]"><Check size={16} /></button>}</div></article>;
+  return <article className={`group flex flex-col rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-5 transition duration-300 hover:-translate-y-1 hover:border-[#c6d6c5] hover:shadow-[0_10px_24px_hsl(187_36%_18%/.08)] rise-in rise-in-delay-${Math.min(index + 1, 3)}`}><div className="mb-5 flex items-start justify-between"><span className="rounded-full bg-[#edf3e9] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-[#568077]"><IrishText text={topic.category} testId={`category-${topic.id}`} /></span>{topic.completed ? <CheckCircle2 size={19} className="text-[#598d72]" /> : <span className="text-[11px] text-[#9b9e93]"><IrishText text={topic.level} testId={`level-${topic.id}`} /></span>}</div><h3 className="font-display text-[23px] leading-tight text-[#173f43]"><IrishText text={topic.irishTitle} testId={`title-${topic.id}`} /></h3><Link href={`/library/${topic.id}`} data-testid={`link-topic-${topic.id}`} className="flex-1"><p className="mt-1 text-xs font-semibold text-[#7b8e86] group-hover:text-[#b36b45]">{topic.title}</p><p className="mt-3 line-clamp-2 text-[13px] leading-relaxed text-[#6f817a]">{topic.description}</p></Link><div className="mt-5 flex items-center justify-between border-t border-[#eee6d9] pt-3"><Link href={`/library/${topic.id}`} data-testid={`link-open-topic-${topic.id}`} className="text-xs font-bold text-[#568077]">Open topic <ArrowRight size={13} className="ml-1 inline" /></Link>{!topic.completed && <button type="button" onClick={() => onComplete(topic.id)} data-testid={`button-complete-topic-${topic.id}`} className="rounded-lg p-1.5 text-[#9aa69b] transition hover:bg-[#e8f0e4] hover:text-[#568077]"><Check size={16} /></button>}</div></article>;
 }
 
 function LibraryPage({ profile, completed, onComplete }: { profile: Profile; completed: string[]; onComplete: (id: string) => void }) {
@@ -62,7 +63,7 @@ function LibraryPage({ profile, completed, onComplete }: { profile: Profile; com
   const [query, setQuery] = useState('');
   const filtered = topics.filter((topic) => (level === 'All' || topic.level === level || topic.level === 'Rang 2') && (topic.title + topic.irishTitle + topic.category).toLowerCase().includes(query.toLowerCase()));
   const grouped = (['Tús maith', 'An scoil', 'Mé féin', 'An aimsir', 'Ag tógáil abairtí'] as Category[]).map((category) => ({ category, items: filtered.filter((topic) => topic.category === category) })).filter((group) => group.items.length);
-  return <div><PageHeading eyebrow="Topic library" title="Find your next small win." description="Short, friendly topics for the moments that come up at the kitchen table." action={<Link href="/" data-testid="link-library-help" className="inline-flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] hover:-translate-y-0.5">Not sure where to start? <ArrowRight size={15} /></Link>} /><div className="mb-8 flex flex-col gap-3 rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-3 sm:flex-row"><div className="relative flex-1"><Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#91a099]" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search topics or Irish words" data-testid="input-search-topics" className="h-11 w-full rounded-xl bg-[#f3eee5] pl-10 pr-3 text-sm text-[#173f43] outline-none ring-[#e9b94f] placeholder:text-[#9da59c] focus:ring-2" /></div><div className="relative"><SlidersHorizontal size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#80928a]" /><select value={level} onChange={(event) => setLevel(event.target.value as Level | 'All')} data-testid="select-library-level" className="h-11 w-full appearance-none rounded-xl border-0 bg-[#f3eee5] pl-9 pr-10 text-sm font-semibold text-[#315e5d] outline-none focus:ring-2 focus:ring-[#e9b94f] sm:w-52"><option value="All">All class levels</option>{levels.map((item) => <option key={item} value={item}>{item}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#80928a]" /></div></div>{grouped.length === 0 ? <EmptyState query={query} onClear={() => setQuery('')} /> : <div className="space-y-9">{grouped.map((group) => <section key={group.category}><div className="mb-4 flex items-center gap-3"><span className="h-px flex-1 bg-[#e5d9c9]" /><h2 className="font-display text-xl text-[#173f43]">{group.category}</h2><span className="h-px flex-1 bg-[#e5d9c9]" /></div><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{group.items.map((topic) => <TopicCard key={topic.id} topic={{ ...topic, completed: completed.includes(topic.id) }} onComplete={onComplete} />)}</div></section>)}</div>}</div>;
+  return <div><PageHeading eyebrow="Topic library" title="Find your next small win." description="Short, friendly topics for the moments that come up at the kitchen table." action={<Link href="/" data-testid="link-library-help" className="inline-flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] hover:-translate-y-0.5">Not sure where to start? <ArrowRight size={15} /></Link>} /><IrishWordHint className="-mt-4 mb-4" /><div className="mb-8 flex flex-col gap-3 rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-3 sm:flex-row"><div className="relative flex-1"><Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#91a099]" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search topics or Irish words" data-testid="input-search-topics" className="h-11 w-full rounded-xl bg-[#f3eee5] pl-10 pr-3 text-sm text-[#173f43] outline-none ring-[#e9b94f] placeholder:text-[#9da59c] focus:ring-2" /></div><div className="relative"><SlidersHorizontal size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#80928a]" /><select value={level} onChange={(event) => setLevel(event.target.value as Level | 'All')} data-testid="select-library-level" className="h-11 w-full appearance-none rounded-xl border-0 bg-[#f3eee5] pl-9 pr-10 text-sm font-semibold text-[#315e5d] outline-none focus:ring-2 focus:ring-[#e9b94f] sm:w-52"><option value="All">All class levels</option>{levels.map((item) => <option key={item} value={item}>{LEVEL_ENGLISH[item]}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#80928a]" /></div></div>{grouped.length === 0 ? <EmptyState query={query} onClear={() => setQuery('')} /> : <div className="space-y-9">{grouped.map((group) => <section key={group.category}><div className="mb-4 flex items-center gap-3"><span className="h-px flex-1 bg-[#e5d9c9]" /><h2 className="font-display text-xl text-[#173f43]"><IrishText text={group.category} testId={`group-${group.category}`} /></h2><span className="h-px flex-1 bg-[#e5d9c9]" /></div><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{group.items.map((topic) => <TopicCard key={topic.id} topic={{ ...topic, completed: completed.includes(topic.id) }} onComplete={onComplete} />)}</div></section>)}</div>}</div>;
 }
 
 function EmptyState({ query, onClear }: { query: string; onClear: () => void }) {
@@ -79,13 +80,14 @@ function TopicDetailPage({ profile, completed, onComplete }: { profile: Profile;
   return <div className="max-w-4xl">
     <button type="button" onClick={() => setLocation('/library')} data-testid="button-back-library" className="mb-7 inline-flex items-center gap-2 text-xs font-bold text-[#66817a] hover:text-[#173f43]"><ArrowLeft size={15} /> Back to library</button>
     <div className="rounded-[26px] bg-[#173f43] p-6 text-[#fbf5ea] sm:p-10">
-      <div className="flex flex-wrap items-start justify-between gap-5"><div><p className="mb-3 text-[11px] font-bold uppercase tracking-[.19em] text-[#e9b94f]">{topic.category} · {topic.level}</p><h1 className="font-display text-4xl leading-none tracking-[-.03em] sm:text-6xl">{topic.irishTitle}</h1><p className="mt-3 text-lg text-[#b9d2c3]">{topic.title}</p></div><div className="rounded-2xl border border-[#46706d] bg-[#204d51] p-3"><BookMarked size={24} className="text-[#e9b94f]" /></div></div>
+      <div className="flex flex-wrap items-start justify-between gap-5"><div><p className="mb-3 text-[11px] font-bold uppercase tracking-[.19em] text-[#e9b94f]"><IrishText text={topic.category} testId="detail-category" /> · <IrishText text={topic.level} testId="detail-level" /></p><h1 className="font-display text-4xl leading-none tracking-[-.03em] sm:text-6xl"><IrishText text={topic.irishTitle} testId="detail-title" /></h1><p className="mt-3 text-lg text-[#b9d2c3]">{topic.title}</p></div><div className="rounded-2xl border border-[#46706d] bg-[#204d51] p-3"><BookMarked size={24} className="text-[#e9b94f]" /></div></div>
       <p className="mt-8 max-w-2xl text-[15px] leading-relaxed text-[#d7e7dd]">{topic.description}</p>
       <div className="mt-8 rounded-2xl bg-[#f1dfbf] p-5 text-[#6a422d] sm:p-6">
         <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#9f632f]">Say it together</span>
-        <p lang="ga" className="mt-4 font-display text-2xl leading-tight sm:text-3xl">“{topic.phrase}”</p>
+        <p className="mt-4 font-display text-2xl leading-tight sm:text-3xl">“<IrishText text={topic.phrase} testId="detail-phrase" />”</p>
         <p className="mt-2 text-sm text-[#966947]">{topic.translation}</p>
         <PhraseAudioButton text={topic.phrase} testId={`button-listen-topic-${topic.id}`} />
+        <IrishWordHint className="mt-3 !text-[#966947]" />
       </div>
     </div>
     <div className="mt-5 grid gap-5 md:grid-cols-[1fr_.8fr]"><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6"><div className="flex items-center gap-2 text-[#b37b31]"><MessageCircle size={18} /><p className="text-[11px] font-bold uppercase tracking-[.17em]">A gentle prompt</p></div><h2 className="mt-3 font-display text-2xl text-[#173f43]">Help them discover it</h2><p className="mt-3 text-sm leading-relaxed text-[#647872]">Ask your child: <span className="font-semibold text-[#315e5d]">“{topic.parentTip}”</span></p><div className="mt-5 flex flex-wrap gap-3"><button type="button" onClick={() => setRevealed((value) => !value)} data-testid="button-reveal-guidance" className="inline-flex items-center gap-2 rounded-xl bg-[#e9b94f] px-4 py-3 text-xs font-bold text-[#173f43] transition hover:bg-[#efc875]">{revealed ? 'Hide guidance' : 'Help me understand this'} <Lightbulb size={15} /></button>{!isDone && <button type="button" onClick={() => onComplete(topic.id)} data-testid={`button-mark-complete-${topic.id}`} className="inline-flex items-center gap-2 rounded-xl border border-[#c8dbcc] px-4 py-3 text-xs font-bold text-[#47776c] hover:bg-[#edf4ea]"><Check size={15} /> Mark complete</button>}</div>{revealed && <div className="mt-5 rounded-xl border-l-4 border-[#d89d38] bg-[#fff8e9] p-4 text-sm leading-relaxed text-[#6a5b42] rise-in"><p className="font-bold text-[#8e6429]">The bit to notice</p><p className="mt-1">You do not need to translate every word. Listen for the shape of the sentence, then let your child show you what they recognise. Ask “what part do you know already?”</p></div>}</section><aside className="rounded-2xl bg-[#dce9d8] p-6"><div className="flex items-center gap-2 text-[#487b6b]"><GraduationCap size={18} /><p className="text-[11px] font-bold uppercase tracking-[.17em]">For the grown-up</p></div><p className="mt-4 font-display text-xl leading-tight text-[#24555a]">{topic.parentTip}</p><div className="mt-5 border-t border-[#bdd6c0] pt-4 text-xs text-[#5c8075]"><span className="font-bold">Remember:</span> your job is to make space for their thinking, not to be perfect.</div></aside></div>
@@ -105,14 +107,14 @@ function HelpLoadingState() {
   )
 }
 
-function PhraseWordLinks({ irish, index }: { irish: string; index: number }) {
-  const words = Array.from(new Set((irish.match(/[\p{L}'’-]+/gu) ?? []).map((w) => w.toLowerCase()))).filter((w) => w.length <= 40).slice(0, 8);
-  if (words.length === 0) return null;
-  return <div className="mt-3 flex flex-wrap items-center gap-2" data-testid={`group-phrase-words-${index}`}><span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#9f632f]">Hear a word</span>{words.map((w) => <Link key={w} href={`/pronunciation?word=${encodeURIComponent(w)}`} data-testid={`link-pronounce-${index}-${w}`} className="inline-flex items-center gap-1 rounded-full border border-[#dfc08a] bg-[#f8ecd2] px-2.5 py-1 text-xs font-bold text-[#7a4b2c] hover:bg-[#fbf3e0]"><Volume2 size={11} />{w}</Link>)}</div>;
-}
-
 function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnalysis; onReset: () => void; profile: Profile }) {
   const [showAnswer, setShowAnswer] = useState(false);
+  const [showDetected, setShowDetected] = useState(false);
+  const segs = (analysis as HomeworkAnalysis & { irishSegments?: string[] }).irishSegments ?? [
+    ...analysis.phrases.map((p) => p.irish),
+    ...analysis.detectedHomeworkText.split(/\n+/).map((l) => l.trim()).filter((l) => l.length >= 3),
+  ];
+  const M = ({ text, id }: { text: string; id: string }) => <MixedIrishText text={text} segments={segs} testId={id} />;
 
   return (
     <div className="max-w-4xl space-y-8 rise-in pb-12">
@@ -125,17 +127,18 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
         </span>
       </div>
 
+      <IrishWordHint className="-mt-4" />
       <div className="rounded-[26px] bg-[#173f43] p-6 text-[#fbf5ea] sm:p-10 shadow-lg">
         <p className="mb-3 text-[11px] font-bold uppercase tracking-[.19em] text-[#e9b94f]">The Task</p>
-        <h1 className="font-display text-4xl leading-tight sm:text-5xl text-balance">{analysis.title}</h1>
-        <p className="mt-5 text-lg leading-relaxed text-[#b9d2c3]">{analysis.taskSummary}</p>
+        <h1 className="font-display text-4xl leading-tight sm:text-5xl text-balance"><M text={analysis.title} id="title" /></h1>
+        <p className="mt-5 text-lg leading-relaxed text-[#b9d2c3]"><M text={analysis.taskSummary} id="summary" /></p>
         
         <div className="mt-8 rounded-2xl border border-[#46706d] bg-[#204d51] p-5">
           <div className="flex items-center gap-2 text-[#e9b94f] mb-2">
             <GraduationCap size={18} />
             <span className="text-[11px] font-bold uppercase tracking-[.17em]">Learning Goal</span>
           </div>
-          <p className="text-sm leading-relaxed text-[#d7e7dd]">{analysis.childGoal}</p>
+          <p className="text-sm leading-relaxed text-[#d7e7dd]"><M text={analysis.childGoal} id="goal" /></p>
         </div>
       </div>
 
@@ -147,21 +150,32 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
               {analysis.guidedSteps.map((step, idx) => (
                 <div key={idx} className="relative pl-7 before:absolute before:left-[11px] before:top-6 before:bottom-[-24px] before:w-[2px] before:bg-[#e6e0d3] last:before:hidden">
                   <span className="absolute left-0 top-0 flex h-6 w-6 items-center justify-center rounded-full bg-[#dce9d8] text-[10px] font-bold text-[#24555a] ring-4 ring-[#fbf8f1]">{idx + 1}</span>
-                  <h3 className="font-bold text-[#315e5d]">{step.title}</h3>
+                  <h3 className="font-bold text-[#315e5d]"><M text={step.title} id={`step-${idx}-title`} /></h3>
                   <div className="mt-3 space-y-3">
                     <div className="rounded-xl bg-[#f6f0e5] p-4 text-sm shadow-sm border border-[#dfd3c1]">
                       <span className="block text-[10px] font-bold uppercase tracking-[.15em] text-[#b37b31] mb-2">You ask</span>
-                      <p className="text-[#173f43] font-medium">“{step.parentSays}”</p>
+                      <p className="text-[#173f43] font-medium">“<M text={step.parentSays} id={`step-${idx}-says`} />”</p>
                     </div>
                     <div className="text-sm text-[#647872] pl-1">
-                      <span className="font-semibold text-[#426662]">They do:</span> {step.childDoes}
+                      <span className="font-semibold text-[#426662]">They do:</span> <M text={step.childDoes} id={`step-${idx}-does`} />
                     </div>
-                    {step.hint && <p className="text-xs italic text-[#7b8d85] pl-1">Hint: {step.hint}</p>}
+                    {step.hint && <p className="text-xs italic text-[#7b8d85] pl-1">Hint: <M text={step.hint} id={`step-${idx}-hint`} /></p>}
                   </div>
                 </div>
               ))}
             </div>
           </section>
+
+          {analysis.detectedHomeworkText?.trim() && (
+            <section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1]">
+              <button type="button" onClick={() => setShowDetected((v) => !v)} aria-expanded={showDetected} data-testid="button-toggle-detected-text" className="flex w-full items-center gap-3 px-6 py-4 text-left">
+                <Type size={17} className="shrink-0 text-[#b37b31]" />
+                <span className="flex-1 text-sm font-bold text-[#315e5d]">What we read on the page</span>
+                <ChevronDown size={17} className={`text-[#80928a] transition-transform ${showDetected ? 'rotate-180' : ''}`} />
+              </button>
+              {showDetected && <p className="whitespace-pre-wrap border-t border-[#eee6d9] px-6 pb-5 pt-4 font-display text-[17px] leading-relaxed text-[#173f43] rise-in" data-testid="text-detected-homework"><M text={analysis.detectedHomeworkText} id="detected" /></p>}
+            </section>
+          )}
 
           {analysis.phrases && analysis.phrases.length > 0 && (
             <section className="rounded-2xl bg-[#f1dfbf] p-6 sm:p-8 text-[#6a422d]">
@@ -172,13 +186,12 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
               <ul className="space-y-5">
                 {analysis.phrases.map((phrase, idx) => (
                   <li key={idx} className="border-b border-[#e5d0ab] pb-5 last:border-0 last:pb-0">
-                    <p lang="ga" className="font-display text-[22px] leading-tight text-[#5a3623]">{phrase.irish}</p>
+                    <p className="font-display text-[22px] leading-tight text-[#5a3623]"><IrishText text={phrase.irish} testId={`phrase-${idx}`} /></p>
                     {profile.phoneticsEnabled && phrase.phonetic && (
                       <p className="mt-1.5 font-mono text-xs text-[#966947] opacity-90 tracking-wide">[{phrase.phonetic}]</p>
                     )}
-                    <p className="mt-2 text-sm text-[#8e6429]">{phrase.english}</p>
+                    <p className="mt-2 text-sm text-[#8e6429]"><M text={phrase.english} id={`phrase-${idx}-meaning`} /></p>
                     <PhraseAudioButton text={phrase.irish} testId={`button-listen-phrase-${idx}`} />
-                    <PhraseWordLinks irish={phrase.irish} index={idx} />
                   </li>
                 ))}
               </ul>
@@ -193,7 +206,7 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
                   <Lightbulb size={18} />
                   <h2 className="text-[11px] font-bold uppercase tracking-[.17em]">What this means</h2>
                 </div>
-                <p className="text-[15px] leading-relaxed text-[#647872]">{analysis.parentExplanation}</p>
+                <p className="text-[15px] leading-relaxed text-[#647872]"><M text={analysis.parentExplanation} id="explain" /></p>
              </section>
            )}
 
@@ -207,7 +220,7 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
                   {analysis.checkUnderstanding.map((check, idx) => (
                     <li key={idx} className="flex items-start gap-3 text-sm text-[#24555a]">
                       <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-[#598d72]" />
-                      <span className="leading-relaxed">{check}</span>
+                      <span className="leading-relaxed"><M text={check} id={`check-${idx}`} /></span>
                     </li>
                   ))}
                 </ul>
@@ -232,11 +245,11 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
                      <button type="button" onClick={() => setShowAnswer(false)} className="text-[11px] font-bold uppercase tracking-wider text-[#91a099] hover:text-[#173f43]" data-testid="button-hide-answer">Hide</button>
                    </div>
                    <div className="prose prose-sm prose-stone text-[#647872] max-w-none">
-                     <p className="leading-relaxed whitespace-pre-wrap">{analysis.answerCheck.content}</p>
+                     <p className="leading-relaxed whitespace-pre-wrap"><M text={analysis.answerCheck.content} id="answer" /></p>
                    </div>
                    {analysis.safetyNote && (
                      <div className="mt-5 rounded-lg bg-[#fff8e9] p-3 text-xs text-[#8e6429] border border-[#f2dfb6]">
-                       <span className="font-bold">Note:</span> {analysis.safetyNote}
+                       <span className="font-bold">Note:</span> <M text={analysis.safetyNote} id="safety" />
                      </div>
                    )}
                  </div>
@@ -316,7 +329,7 @@ function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (prof
             <label className="relative flex items-center text-xs font-semibold text-[#47776c]">
               <span className="sr-only">Class level</span>
               <select value={profile.level} onChange={(event) => setProfile({ ...profile, level: event.target.value as Level })} data-testid="select-help-level" className="h-8 appearance-none rounded-full border border-[#dfd3c1] bg-[#f3eee5] pl-3 pr-7 outline-none focus:ring-2 focus:ring-[#e9b94f]">
-                {levels.map((level) => <option key={level} value={level}>{level}</option>)}
+                {levels.map((level) => <option key={level} value={level}>{LEVEL_ENGLISH[level]}</option>)}
               </select>
               <ChevronDown size={13} className="pointer-events-none absolute right-2" />
             </label>
@@ -327,7 +340,7 @@ function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (prof
             Untangle homework <Sparkles size={16} className="text-[#e9b94f]" />
           </button>
           <p className="mt-2 text-center text-[11px] text-[#7d8d86]" data-testid="text-submit-hint">
-            {photoBusy ? 'Preparing your photo…' : canSubmit ? `Explained for ${profile.level}.` : 'Add a photo, or type the homework below.'}
+            {photoBusy ? 'Preparing your photo…' : canSubmit ? `Explained for ${LEVEL_ENGLISH[profile.level]}.` : 'Add a photo, or type the homework below.'}
           </p>
         </section>
 
@@ -361,13 +374,13 @@ function PracticePage({ completed, onComplete }: { completed: string[]; onComple
   const practiceDone = completed.filter((id) => id.startsWith('p')).length;
   const choose = (option: string) => { if (answer) return; setAnswer(option); if (option === item.answer) onComplete(item.id); };
   const next = () => { setIndex((value) => (value + 1) % practiceItems.length); setAnswer(null); };
-  return <div className="max-w-4xl"><PageHeading eyebrow="Quick practice" title="A few minutes of brave practice." description="No marks, no pressure. Choose an answer, see why, and move on when you’re ready." action={<div className="flex items-center gap-2 rounded-full bg-[#e8f0e4] px-3 py-2 text-xs font-bold text-[#47776c]"><CheckCircle2 size={15} /> {practiceDone} of {practiceItems.length} complete</div>} /><div className="mb-5 flex items-center gap-2">{practiceItems.map((practice, itemIndex) => <span key={practice.id} className={`h-2 flex-1 rounded-full ${completed.includes(practice.id) ? 'bg-[#78a884]' : itemIndex === index ? 'bg-[#e9b94f]' : 'bg-[#dfd8ca]'}`} />)}</div><section className="rounded-[26px] border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-10"><div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[.18em] text-[#b37b31]"><span>Question {index + 1} / {practiceItems.length}</span><span>Take your time</span></div><h2 className="mt-7 max-w-2xl font-display text-3xl leading-tight text-[#173f43] sm:text-4xl">{item.prompt}</h2><div className="mt-8 grid gap-3 sm:grid-cols-3">{item.options.map((option) => { const isSelected = answer === option; const isCorrect = option === item.answer; const className = !answer ? 'border-[#e1d8ca] bg-[#f6f0e5] hover:-translate-y-0.5 hover:border-[#afcbb2]' : isCorrect ? 'border-[#78a884] bg-[#e4f0e3] text-[#376b59]' : isSelected ? 'border-[#d28b72] bg-[#fae9e2] text-[#934f3e]' : 'border-[#e8e0d5] bg-[#f6f0e5] opacity-60'; return <button type="button" key={option} onClick={() => choose(option)} data-testid={`button-answer-${item.id}-${option.slice(0, 5)}`} className={`min-h-[58px] rounded-xl border px-4 py-3 text-left text-sm font-semibold text-[#315e5d] transition ${className}`}>{option}{answer && isCorrect && <Check size={16} className="float-right mt-0.5" />}</button>; })}</div>{answer && <div className={`mt-6 rounded-2xl p-5 rise-in ${answer === item.answer ? 'bg-[#e4f0e3] text-[#376b59]' : 'bg-[#f1dfbf] text-[#6a422d]'}`}><div className="flex items-center gap-2 font-bold">{answer === item.answer ? <CheckCircle2 size={18} /> : <RotateCcw size={18} />}{answer === item.answer ? 'Go hiontach — that’s it.' : 'Nearly there — have another look.'}</div><p className="mt-2 text-sm leading-relaxed">{item.explanation}</p></div>}<div className="mt-8 flex justify-end">{answer && <button type="button" onClick={next} data-testid="button-next-practice" className="inline-flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] hover:-translate-y-0.5">Next question <ArrowRight size={16} /></button>}</div></section></div>;
+  return <div className="max-w-4xl"><PageHeading eyebrow="Quick practice" title="A few minutes of brave practice." description="No marks, no pressure. Choose an answer, see why, and move on when you’re ready." action={<div className="flex items-center gap-2 rounded-full bg-[#e8f0e4] px-3 py-2 text-xs font-bold text-[#47776c]"><CheckCircle2 size={15} /> {practiceDone} of {practiceItems.length} complete</div>} /><div className="mb-5 flex items-center gap-2">{practiceItems.map((practice, itemIndex) => <span key={practice.id} className={`h-2 flex-1 rounded-full ${completed.includes(practice.id) ? 'bg-[#78a884]' : itemIndex === index ? 'bg-[#e9b94f]' : 'bg-[#dfd8ca]'}`} />)}</div><section className="rounded-[26px] border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-10"><div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[.18em] text-[#b37b31]"><span>Question {index + 1} / {practiceItems.length}</span><span>Take your time</span></div><h2 className="mt-7 max-w-2xl font-display text-3xl leading-tight text-[#173f43] sm:text-4xl"><MixedIrishText text={item.prompt} segments={item.promptIrish} testId={`prompt-${item.id}`} /></h2><IrishWordHint className="mt-3" /><div className="mt-8 grid gap-3 sm:grid-cols-3">{item.options.map((option) => { const isSelected = answer === option; const isCorrect = option === item.answer; const className = !answer ? 'border-[#e1d8ca] bg-[#f6f0e5] hover:-translate-y-0.5 hover:border-[#afcbb2]' : isCorrect ? 'border-[#78a884] bg-[#e4f0e3] text-[#376b59]' : isSelected ? 'border-[#d28b72] bg-[#fae9e2] text-[#934f3e]' : 'border-[#e8e0d5] bg-[#f6f0e5] opacity-60'; if (!item.irishOptions) return <button type="button" key={option} onClick={() => choose(option)} data-testid={`button-answer-${item.id}-${option.slice(0, 5)}`} className={`min-h-[58px] rounded-xl border px-4 py-3 text-left text-sm font-semibold text-[#315e5d] transition ${className}`}>{option}{answer && isCorrect && <Check size={16} className="float-right mt-0.5" />}</button>; return <div key={option} className={`flex min-h-[58px] flex-col justify-between gap-2 rounded-xl border px-4 py-3 text-sm font-semibold text-[#315e5d] transition ${className}`}><p className="leading-snug"><IrishText text={option} testId={`option-${item.id}-${option.slice(0, 5)}`} />{answer && isCorrect && <Check size={16} className="float-right mt-0.5" />}</p><button type="button" onClick={() => choose(option)} disabled={!!answer} aria-label={`Choose answer: ${option}`} data-testid={`button-answer-${item.id}-${option.slice(0, 5)}`} className="self-start rounded-lg bg-[#173f43] px-3 py-1.5 text-[11px] font-bold text-[#fbf5ea] transition hover:bg-[#24555a] disabled:hidden">Choose this</button></div>; })}</div>{answer && <div className={`mt-6 rounded-2xl p-5 rise-in ${answer === item.answer ? 'bg-[#e4f0e3] text-[#376b59]' : 'bg-[#f1dfbf] text-[#6a422d]'}`}><div className="flex items-center gap-2 font-bold">{answer === item.answer ? <CheckCircle2 size={18} /> : <RotateCcw size={18} />}{answer === item.answer ? <span><IrishText text="Go hiontach" testId="feedback" /> — that’s it.</span> : 'Nearly there — have another look.'}</div><p className="mt-2 text-sm leading-relaxed"><MixedIrishText text={item.explanation} segments={item.explanationIrish} testId={`explain-${item.id}`} /></p></div>}<div className="mt-8 flex justify-end">{answer && <button type="button" onClick={next} data-testid="button-next-practice" className="inline-flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] hover:-translate-y-0.5">Next question <ArrowRight size={16} /></button>}</div></section></div>;
 }
 
 function SettingsPage({ profile, setProfile, completed, clearProgress, notify }: { profile: Profile; setProfile: (profile: Profile) => void; completed: string[]; clearProgress: () => void; notify: (message: string) => void }) {
   const [saved, setSaved] = useState(false);
   const update = (next: Partial<Profile>) => { setProfile({ ...profile, ...next }); setSaved(true); notify('Your settings are saved'); window.setTimeout(() => setSaved(false), 1800); };
-  return <div className="max-w-3xl"><PageHeading eyebrow="Settings" title="Make it yours." description="A few thoughtful choices help IrishPal meet your family where you are." />{saved && <div className="mb-5 flex items-center gap-2 rounded-xl border border-[#b9d5bb] bg-[#e6f1e4] px-4 py-3 text-sm font-semibold text-[#44765f] rise-in"><CheckCircle2 size={17} /> Settings saved for next time.</div>}<div className="space-y-5"><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e8f0e4] text-[#568077]"><GraduationCap size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Your child’s learning path</h2><p className="mt-1 text-sm text-[#758780]">We’ll use this to suggest the right starting points.</p></div></div><label className="mt-7 block text-xs font-bold uppercase tracking-[.13em] text-[#6c837b]" htmlFor="child-name">Child’s first name</label><input id="child-name" value={profile.firstName} onChange={(event) => update({ firstName: event.target.value })} data-testid="input-child-name" className="mt-2 h-11 w-full rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] px-3 text-sm text-[#173f43] outline-none focus:ring-2 focus:ring-[#e9b94f] sm:max-w-sm" /><label className="mt-5 block text-xs font-bold uppercase tracking-[.13em] text-[#6c837b]" htmlFor="child-level">Class level</label><div className="relative mt-2 sm:max-w-sm"><select id="child-level" value={profile.level} onChange={(event) => update({ level: event.target.value as Level })} data-testid="select-child-level" className="h-11 w-full appearance-none rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] px-3 pr-9 text-sm font-semibold text-[#315e5d] outline-none focus:ring-2 focus:ring-[#e9b94f]">{levels.map((level) => <option key={level}>{level}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#80928a]" /></div></section><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f1dfbf] text-[#a46b31]"><Type size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Phonetic spelling</h2><p className="mt-1 text-sm text-[#758780]">Show phonetic spelling (how it sounds) alongside Irish phrases.</p></div></div><button type="button" onClick={() => update({ phoneticsEnabled: !profile.phoneticsEnabled })} data-testid="button-toggle-phonetics" className="mt-6 flex w-full items-center justify-between rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] p-4 text-left sm:max-w-lg"><span><span className="block text-sm font-bold text-[#315e5d]">Show phonetics</span><span className="mt-1 block text-xs text-[#82918a]">{profile.phoneticsEnabled ? 'On — see how words sound' : 'Off — hide phonetic hints'}</span></span><span className={`relative h-6 w-11 rounded-full transition ${profile.phoneticsEnabled ? 'bg-[#5c9271]' : 'bg-[#c8c6b9]'}`}><span className={`absolute top-1 h-4 w-4 rounded-full bg-[#fbf8f1] transition-transform ${profile.phoneticsEnabled ? 'translate-x-6' : 'translate-x-1'}`} /></span></button></section><RegionSettingsNote /><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f7e5dc] text-[#a66049]"><RotateCcw size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Local progress</h2><p className="mt-1 text-sm text-[#758780]">{completed.length} learning {completed.length === 1 ? 'item' : 'items'} completed on this device.</p></div></div><button type="button" onClick={() => { if (window.confirm('Clear your completed topics and practice?')) { clearProgress(); notify('Local progress cleared'); } }} data-testid="button-clear-progress" className="mt-6 rounded-xl border border-[#e4b7a6] px-4 py-3 text-sm font-bold text-[#a66049] hover:bg-[#fbeee8]">Clear local progress</button></section></div></div>;
+  return <div className="max-w-3xl"><PageHeading eyebrow="Settings" title="Make it yours." description="A few thoughtful choices help IrishPal meet your family where you are." />{saved && <div className="mb-5 flex items-center gap-2 rounded-xl border border-[#b9d5bb] bg-[#e6f1e4] px-4 py-3 text-sm font-semibold text-[#44765f] rise-in"><CheckCircle2 size={17} /> Settings saved for next time.</div>}<div className="space-y-5"><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e8f0e4] text-[#568077]"><GraduationCap size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Your child’s learning path</h2><p className="mt-1 text-sm text-[#758780]">We’ll use this to suggest the right starting points.</p></div></div><label className="mt-7 block text-xs font-bold uppercase tracking-[.13em] text-[#6c837b]" htmlFor="child-name">Child’s first name</label><input id="child-name" value={profile.firstName} onChange={(event) => update({ firstName: event.target.value })} data-testid="input-child-name" className="mt-2 h-11 w-full rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] px-3 text-sm text-[#173f43] outline-none focus:ring-2 focus:ring-[#e9b94f] sm:max-w-sm" /><label className="mt-5 block text-xs font-bold uppercase tracking-[.13em] text-[#6c837b]" htmlFor="child-level">Class level</label><div className="relative mt-2 sm:max-w-sm"><select id="child-level" value={profile.level} onChange={(event) => update({ level: event.target.value as Level })} data-testid="select-child-level" className="h-11 w-full appearance-none rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] px-3 pr-9 text-sm font-semibold text-[#315e5d] outline-none focus:ring-2 focus:ring-[#e9b94f]">{levels.map((level) => <option key={level} value={level}>{LEVEL_ENGLISH[level]}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#80928a]" /></div><p className="mt-2 text-xs text-[#758780]" data-testid="text-settings-level-irish">In school this is called <span className="font-display text-sm text-[#173f43]"><IrishText text={profile.level} testId="settings-level" /></span>.</p></section><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f1dfbf] text-[#a46b31]"><Type size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Phonetic spelling</h2><p className="mt-1 text-sm text-[#758780]">Show phonetic spelling (how it sounds) alongside Irish phrases.</p></div></div><button type="button" onClick={() => update({ phoneticsEnabled: !profile.phoneticsEnabled })} data-testid="button-toggle-phonetics" className="mt-6 flex w-full items-center justify-between rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] p-4 text-left sm:max-w-lg"><span><span className="block text-sm font-bold text-[#315e5d]">Show phonetics</span><span className="mt-1 block text-xs text-[#82918a]">{profile.phoneticsEnabled ? 'On — see how words sound' : 'Off — hide phonetic hints'}</span></span><span className={`relative h-6 w-11 rounded-full transition ${profile.phoneticsEnabled ? 'bg-[#5c9271]' : 'bg-[#c8c6b9]'}`}><span className={`absolute top-1 h-4 w-4 rounded-full bg-[#fbf8f1] transition-transform ${profile.phoneticsEnabled ? 'translate-x-6' : 'translate-x-1'}`} /></span></button></section><RegionSettingsNote /><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f7e5dc] text-[#a66049]"><RotateCcw size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Local progress</h2><p className="mt-1 text-sm text-[#758780]">{completed.length} learning {completed.length === 1 ? 'item' : 'items'} completed on this device.</p></div></div><button type="button" onClick={() => { if (window.confirm('Clear your completed topics and practice?')) { clearProgress(); notify('Local progress cleared'); } }} data-testid="button-clear-progress" className="mt-6 rounded-xl border border-[#e4b7a6] px-4 py-3 text-sm font-bold text-[#a66049] hover:bg-[#fbeee8]">Clear local progress</button></section></div></div>;
 }
 
 function RouterView({ profile, setProfile, completed, onComplete, clearProgress, notify }: { profile: Profile; setProfile: (profile: Profile) => void; completed: string[]; onComplete: (id: string) => void; clearProgress: () => void; notify: (message: string) => void }) {
@@ -405,7 +418,7 @@ function App() {
   const onComplete = (id: string) => { setCompleted((current) => { const next = current.includes(id) ? current : [...current, id]; try { window.localStorage.setItem('gaeilge-completed', JSON.stringify(next)); } catch { /* ignore */ } return next; }); };
   const clearProgress = () => { setCompleted([]); try { window.localStorage.removeItem('gaeilge-completed'); } catch { /* ignore */ } };
   const notify = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2200); };
-  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Shell profile={profile}><ErrorBoundary resetKey={location.pathname}><PhraseAudioProvider><RouterView profile={profile} setProfile={setProfile} completed={completed} onComplete={onComplete} clearProgress={clearProgress} notify={notify} /></PhraseAudioProvider></ErrorBoundary></Shell></WouterRouter><Toaster />{notice && <div className="fixed bottom-24 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-xs font-bold text-[#fbf5ea] shadow-xl lg:bottom-6" data-testid="status-notice"><Check size={15} className="text-[#e9b94f]" />{notice}</div>}</TooltipProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><PhraseAudioProvider><Shell profile={profile}><ErrorBoundary resetKey={location.pathname}><RouterView profile={profile} setProfile={setProfile} completed={completed} onComplete={onComplete} clearProgress={clearProgress} notify={notify} /></ErrorBoundary></Shell></PhraseAudioProvider></WouterRouter><Toaster />{notice && <div className="fixed bottom-24 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-xs font-bold text-[#fbf5ea] shadow-xl lg:bottom-6" data-testid="status-notice"><Check size={15} className="text-[#e9b94f]" />{notice}</div>}</TooltipProvider></QueryClientProvider>;
 }
 
 export default App;

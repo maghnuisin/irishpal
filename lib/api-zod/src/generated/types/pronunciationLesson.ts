@@ -21,6 +21,12 @@ export interface PronunciationLesson {
   sounds: IrishSound[];
   blendTip: string;
   coachText: string;
+  /**
+     * @maxItems 120
+     * @items.minLength 1
+     * @items.maxLength 2000
+     */
+  irishSegments?: string[];
   reviewNote: string;
   expiresAt: string;
 }

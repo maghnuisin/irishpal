@@ -9,6 +9,35 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Explain one Irish word in its original sentence
+ */
+export const lookupIrishWordBodyWordMax = 40;
+
+export const lookupIrishWordBodyContextMax = 1200;
+
+
+
+export const LookupIrishWordBody = zod.object({
+  "word": zod.string().min(1).max(lookupIrishWordBodyWordMax),
+  "context": zod.string().max(lookupIrishWordBodyContextMax).optional()
+})
+
+export const lookupIrishWordResponseWordMax = 40;
+
+export const lookupIrishWordResponseEnglishMax = 300;
+
+export const lookupIrishWordResponseNoteMax = 600;
+
+
+
+export const LookupIrishWordResponse = zod.object({
+  "word": zod.string().min(1).max(lookupIrishWordResponseWordMax),
+  "english": zod.string().min(1).max(lookupIrishWordResponseEnglishMax),
+  "note": zod.string().max(lookupIrishWordResponseNoteMax)
+})
+
+
+/**
  * @summary Hear a complete Irish phrase using experimental ElevenLabs speech
  */
 export const generatePhraseAudioBodyTextMax = 600;
@@ -44,6 +73,10 @@ export const PreparePronunciationBody = zod.object({
 
 export const preparePronunciationResponseSoundsMax = 16;
 
+export const preparePronunciationResponseIrishSegmentsItemMax = 2000;
+
+export const preparePronunciationResponseIrishSegmentsMax = 120;
+
 
 
 export const PreparePronunciationResponse = zod.object({
@@ -59,6 +92,7 @@ export const PreparePronunciationResponse = zod.object({
 })).min(1).max(preparePronunciationResponseSoundsMax),
   "blendTip": zod.string(),
   "coachText": zod.string(),
+  "irishSegments": zod.array(zod.string().min(1).max(preparePronunciationResponseIrishSegmentsItemMax)).max(preparePronunciationResponseIrishSegmentsMax).optional(),
   "reviewNote": zod.string(),
   "expiresAt": zod.string()
 })
@@ -115,6 +149,12 @@ export const AnalyseHomeworkBody = zod.object({
   "parentContext": zod.string().max(analyseHomeworkBodyParentContextMax).optional()
 })
 
+export const analyseHomeworkResponseIrishSegmentsItemMax = 4000;
+
+export const analyseHomeworkResponseIrishSegmentsMax = 180;
+
+
+
 export const AnalyseHomeworkResponse = zod.object({
   "title": zod.string(),
   "subject": zod.enum(['Irish', 'Maths', 'English', 'SESE', 'Other']),
@@ -138,7 +178,8 @@ export const AnalyseHomeworkResponse = zod.object({
   "label": zod.string(),
   "content": zod.string()
 }),
-  "safetyNote": zod.string()
+  "safetyNote": zod.string(),
+  "irishSegments": zod.array(zod.string().min(1).max(analyseHomeworkResponseIrishSegmentsItemMax)).max(analyseHomeworkResponseIrishSegmentsMax).optional()
 })
 
 

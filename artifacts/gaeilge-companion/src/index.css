@@ -428,3 +428,17 @@
     inset: -1px;
   }
 }
+
+/* Tappable Irish words */
+.irish-word {
+  display: inline; padding: 0 1px; margin: 0 -1px; border-radius: 4px; font: inherit; color: inherit; letter-spacing: inherit;
+  background: transparent; cursor: pointer; text-decoration: underline dotted; text-decoration-thickness: 1.5px;
+  text-underline-offset: .22em; text-decoration-color: hsl(38 78% 61% / .75); transition: background-color .15s, text-decoration-color .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.irish-word:hover, .irish-word-open { background: hsl(41 78% 61% / .24); text-decoration-color: hsl(38 78% 50%); text-decoration-style: solid; }
+.irish-word:focus-visible { outline: 2px solid #e9b94f; outline-offset: 2px; }
+.irish-passage { font-style: normal; }
+.irish-hint-sample { font-family: var(--font-display, serif); font-size: 13px; color: #173f43; }
+.word-card[data-state="open"] { animation: word-card-in .16s ease-out; }
+@keyframes word-card-in { from { opacity: 0; } to { opacity: 1; } }
