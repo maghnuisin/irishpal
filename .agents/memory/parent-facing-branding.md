@@ -11,4 +11,6 @@ The user is open to a coined name such as “Gaelify”, or another Irish-relate
 
 The user selected `irishpal.app` and reported purchasing it for this product.
 
-**How to apply:** Prioritize approachable, easily spelled naming, not necessarily a literal English description. Treat `irishpal.app` as the chosen domain, but verify publishing and domain connection through the platform rather than assuming it is live. A domain purchase alone does not authorize unrelated visual or copy changes.
+The user explicitly requested replacing the app copy with IrishPal and a tagline explaining what the app does.
+
+**How to apply:** Prioritize approachable, easily spelled naming, not necessarily a literal English description. IrishPal is the approved product name. Treat `irishpal.app` as the chosen domain, but verify publishing and domain connection through the platform rather than assuming it is live.

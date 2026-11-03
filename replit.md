@@ -1,6 +1,6 @@
-# Gaeilge Companion
+# IrishPal
 
-A responsive web app that helps parents with little or no Irish support children doing primary-school homework in a Gaelscoil.
+A responsive web app that helps parents with little or no Irish support children doing primary-school homework in a Gaelscoil. Tagline: “A helping hand with Irish homework.” The primary entry point is photographing or uploading a homework page, then choosing Untangle homework.
 
 ## Run & Operate
 

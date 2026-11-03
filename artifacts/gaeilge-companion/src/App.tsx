@@ -4,16 +4,17 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import {
-  ArrowLeft, ArrowRight, BookMarked, BookOpen, Check, CheckCircle2,
+  ArrowLeft, ArrowRight, BookMarked, Check, CheckCircle2,
   ChevronDown, CircleHelp, Compass, EyeOff, GraduationCap,
-  Heart, Home, Lightbulb, ListChecks, Menu, MessageCircle, RotateCcw,
-  Search, Settings, ShieldCheck, Sparkles, SlidersHorizontal, Type, Volume2, X, Zap,
+  Lightbulb, ListChecks, MessageCircle, RotateCcw,
+  Search, ShieldCheck, Sparkles, SlidersHorizontal, Type, Volume2,
 } from 'lucide-react';
 import { Link, Route, Switch, useLocation, useParams, Router as WouterRouter } from 'wouter';
 import NotFound from '@/pages/not-found';
 import PronunciationPage from '@/pages/pronunciation';
 import { PhraseAudioButton, PhraseAudioProvider } from '@/components/pronunciation/phrase-audio';
-import { HomeworkPhotoInput } from '@/components/homework/photo-input';
+import { HomeworkPhotoInput, PHOTO_PRIVACY_NOTE } from '@/components/homework/photo-input';
+import { Shell } from '@/components/layout/app-shell';
 import { RegionSettingsNote } from '@/components/pronunciation/region-selector';
 import { useAnalyseHomework, type HomeworkAnalysis, type HomeworkAnalysisInputClassLevel } from '@workspace/api-client-react';
 
@@ -48,99 +49,8 @@ const practiceItems: PracticeItem[] = [
 
 const queryClient = new QueryClient();
 
-function Logo() {
-  return <Link href="/" className="flex items-center gap-3" data-testid="link-logo">
-    <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[#e9b94f] text-[#173f43] shadow-[0_5px_0_#c8902d]">
-      <Heart size={20} strokeWidth={2.7} fill="currentColor" />
-    </span>
-    <span className="leading-none"><span className="block font-display text-[21px] tracking-[-.02em]">Gaeilge</span><span className="block text-[11px] font-bold uppercase tracking-[.18em] opacity-60">Companion</span></span>
-  </Link>;
-}
-
-function Shell({ children, profile }: { children: ReactNode; profile: Profile }) {
-  const [location] = useLocation();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const nav = [
-    { href: '/', label: 'Baile', sub: 'Home', icon: Home },
-    { href: '/library', label: 'Leabharlann', sub: 'Library', icon: BookOpen },
-    { href: '/help', label: 'Cabhair', sub: 'Homework help', icon: CircleHelp },
-    { href: '/pronunciation', label: 'Fuaim', sub: 'Pronunciation', icon: Volume2 },
-    { href: '/practice', label: 'Cleachtadh', sub: 'Practice', icon: Zap },
-  ];
-  return <div className="app-grain min-h-[100dvh] bg-[#f6f0e5] text-[#173f43]">
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[258px] flex-col bg-[#173f43] px-5 py-6 text-[#fbf5ea] lg:flex">
-      <Logo />
-      <div className="mt-12 flex-1">
-        <p className="mb-4 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-[#a8c2b7]">Do bhealach</p>
-        <nav className="space-y-1.5">
-          {nav.map(({ href, label, sub, icon: Icon }) => {
-            const active = href === '/' ? location === '/' : location.startsWith(href);
-            return <Link key={href} href={href} data-testid={`link-nav-${label}`} className={`group flex items-center gap-3 rounded-xl px-3 py-3 transition-all ${active ? 'bg-[#e9b94f] text-[#173f43] shadow-[0_4px_0_#c8902d]' : 'text-[#d8e4dc] hover:bg-[#24555a]'}`}>
-              <Icon size={19} strokeWidth={active ? 2.5 : 1.8} />
-              <span className="flex-1"><span className="block text-sm font-semibold">{label}</span><span className={`block text-[10px] ${active ? 'opacity-70' : 'text-[#9dbab0]'}`}>{sub}</span></span>
-              {active && <ArrowRight size={15} />}
-            </Link>;
-          })}
-        </nav>
-      </div>
-      <div className="rounded-2xl border border-[#3c6765] bg-[#204d51] p-4">
-        <div className="mb-3 flex items-center gap-2 text-[#e9b94f]"><Sparkles size={15} /><span className="text-xs font-bold">Focal beag</span></div>
-        <p className="text-[13px] leading-relaxed text-[#d7e7dd]">“Mol an óige agus tiocfaidh sí.”</p>
-        <p className="mt-1 text-[10px] text-[#9dbab0]">Praise the young and they will flourish.</p>
-      </div>
-      <Link href="/settings" data-testid="link-settings-sidebar" className="mt-5 flex items-center gap-3 rounded-xl px-3 py-3 text-[#d8e4dc] transition hover:bg-[#24555a]">
-        <Settings size={18} /><span className="text-sm font-semibold">Socruithe</span>
-      </Link>
-    </aside>
-    <div className="lg:pl-[258px]">
-      <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-[#e5dccd] bg-[#f6f0e5]/90 px-5 backdrop-blur-md sm:px-8 lg:px-12">
-        <div className="flex items-center gap-3 lg:hidden"><button type="button" onClick={() => setMobileOpen(true)} className="rounded-lg p-2 hover:bg-[#eae0cf]" data-testid="button-open-menu"><Menu size={20} /></button><Logo /></div>
-        <div className="hidden text-sm text-[#6d827c] lg:block">{location === '/' ? 'Maidin mhaith' : location.slice(1).split('/')[0]}</div>
-        <div className="flex items-center gap-3">
-          <div className="hidden items-center gap-2 rounded-full border border-[#e5dccd] bg-[#fbf8f1] px-3 py-1.5 sm:flex"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#d8e8d9] text-xs font-bold text-[#24555a]">{profile.firstName.slice(0, 1)}</span><span className="text-xs font-semibold">{profile.firstName}</span><span className="text-[10px] text-[#879690]">{profile.level}</span></div>
-          <Link href="/settings" className="rounded-lg p-2 text-[#6d827c] transition hover:bg-[#eae0cf] hover:text-[#173f43]" data-testid="link-settings-header"><Settings size={19} /></Link>
-        </div>
-      </header>
-      <main className="mx-auto max-w-[1240px] px-5 py-8 pb-28 sm:px-8 lg:px-12 lg:py-10 lg:pb-12">{children}</main>
-    </div>
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[#dfd3c1] bg-[#fbf8f1]/95 px-2 py-2 backdrop-blur-lg lg:hidden">
-      {nav.map(({ href, label, icon: Icon }) => { const active = href === '/' ? location === '/' : location.startsWith(href); return <Link href={href} key={href} data-testid={`link-mobile-nav-${label}`} className={`flex flex-1 flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-semibold ${active ? 'bg-[#e9b94f] text-[#173f43]' : 'text-[#78908a]'}`}><Icon size={18} /><span>{label}</span></Link>; })}
-      <Link href="/settings" data-testid="link-mobile-settings" className={`flex flex-1 flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-semibold ${location === '/settings' ? 'bg-[#e9b94f] text-[#173f43]' : 'text-[#78908a]'}`}><Settings size={18} /><span>Socruithe</span></Link>
-    </nav>
-    {mobileOpen && <div className="fixed inset-0 z-50 bg-[#173f43]/45 lg:hidden" onClick={() => setMobileOpen(false)}>
-      <div className="h-full w-[292px] bg-[#173f43] p-5 text-[#fbf5ea] shadow-2xl" onClick={(event) => event.stopPropagation()}>
-        <div className="flex items-center justify-between"><Logo /><button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-[#d8e4dc] hover:bg-[#24555a]" data-testid="button-close-menu"><X size={20} /></button></div>
-        <div className="mt-12 space-y-1.5">{nav.map(({ href, label, sub, icon: Icon }) => <Link href={href} key={href} onClick={() => setMobileOpen(false)} data-testid={`link-drawer-${label}`} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[#d8e4dc] hover:bg-[#24555a]"><Icon size={19} /><span><span className="block text-sm font-semibold">{label}</span><span className="block text-[10px] text-[#9dbab0]">{sub}</span></span></Link>)}</div>
-      </div>
-    </div>}
-  </div>;
-}
-
 function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description?: string; action?: ReactNode }) {
   return <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div className="rise-in"><p className="mb-2 text-[11px] font-bold uppercase tracking-[.19em] text-[#b37b31]">{eyebrow}</p><h1 className="font-display text-4xl leading-[1.03] tracking-[-.035em] text-[#173f43] sm:text-5xl">{title}</h1>{description && <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#647872]">{description}</p>}</div>{action && <div className="rise-in rise-in-delay-1">{action}</div>}</div>;
-}
-
-function ProgressRing({ value, size = 92 }: { value: number; size?: number }) {
-  const radius = (size - 11) / 2; const circumference = radius * 2 * Math.PI; const offset = circumference - (value / 100) * circumference;
-  return <div className="relative shrink-0" style={{ width: size, height: size }}><svg width={size} height={size} className="-rotate-90"><circle cx={size / 2} cy={size / 2} r={radius} stroke="currentColor" strokeWidth="8" fill="none" className="text-[#d8e6d8]" /><circle cx={size / 2} cy={size / 2} r={radius} stroke="currentColor" strokeWidth="8" fill="none" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} className="text-[#d89d38] transition-all duration-700" /></svg><span className="absolute inset-0 flex items-center justify-center font-display text-xl text-[#173f43]">{value}%</span></div>;
-}
-
-function HomePage({ profile, completed, onComplete }: { profile: Profile; completed: string[]; onComplete: (id: string) => void }) {
-  const relevant = topics.filter((topic) => topic.level === profile.level || topic.level === 'Rang 2').slice(0, 4);
-  const topicCompleted = completed.filter((id) => !id.startsWith('p'));
-  const progress = Math.round((topicCompleted.length / topics.length) * 100);
-  return <div>
-    <section className="relative overflow-hidden rounded-[26px] bg-[#dce9d8] px-6 py-7 sm:px-10 sm:py-9 lg:px-12">
-      <div className="relative z-10 max-w-[640px] rise-in"><div className="mb-5 flex items-center gap-2 text-[#bb7e2f]"><span className="h-2 w-2 rounded-full bg-[#d89d38] soft-pulse" /><span className="text-[11px] font-bold uppercase tracking-[.19em]">Wednesday, after school</span></div><h1 className="font-display text-[42px] leading-[.98] tracking-[-.04em] text-[#173f43] sm:text-[58px]">A small step<br /><em className="text-[#b56e48] not-italic">counts.</em></h1><p className="mt-5 max-w-[470px] text-[15px] leading-relaxed text-[#426662]">Fáilte romhat, {profile.firstName}. Let’s turn today’s Irish homework into a few easy minutes together.</p><div className="mt-7 flex flex-wrap gap-3"><Link href="/help" data-testid="link-start-homework-help" className="inline-flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] transition hover:-translate-y-0.5 hover:shadow-[0_6px_0_#0e292b]">Help me get started <ArrowRight size={16} /></Link><Link href="/library" data-testid="link-browse-library" className="inline-flex items-center gap-2 rounded-xl border border-[#abc9b5] bg-[#eef5e9]/70 px-4 py-3 text-sm font-bold text-[#24555a] transition hover:bg-[#f8fbf3]">Browse topics</Link></div></div>
-      <div className="absolute -right-10 -top-12 h-72 w-72 rounded-full border-[34px] border-[#c0d8c0]/70 sm:right-12 sm:top-8"><div className="absolute -left-24 top-32 h-40 w-40 rounded-full border-[24px] border-[#efc875]/60" /></div>
-      <div className="absolute bottom-5 right-8 hidden rotate-[-8deg] rounded-[14px] border border-[#b8d0bb] bg-[#eff6e9] px-4 py-3 shadow-sm sm:block"><p className="font-display text-lg text-[#24555a]">Go n-éirí leat</p><p className="text-[10px] text-[#69827b]">You’ve got this.</p></div>
-    </section>
-    <div className="mt-7 grid gap-5 lg:grid-cols-[1.3fr_.7fr]">
-      <section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-5 sm:p-6 rise-in rise-in-delay-1"><div className="flex items-start justify-between gap-4"><div><p className="text-[11px] font-bold uppercase tracking-[.17em] text-[#b37b31]">Your learning path</p><h2 className="mt-1 font-display text-2xl text-[#173f43]">{profile.level}</h2><p className="mt-1 text-sm text-[#73857e]">A little practice, often, works best.</p></div><ProgressRing value={progress} /></div><div className="mt-5 h-2 overflow-hidden rounded-full bg-[#e6e0d3]"><div className="h-full rounded-full bg-[#d89d38] transition-all duration-700" style={{ width: `${Math.max(5, progress)}%` }} /></div><div className="mt-2 flex justify-between text-[11px] text-[#8a978e]"><span>{topicCompleted.length} of {topics.length} topics explored</span><span>{progress === 0 ? 'Ready when you are' : 'Keep going'}</span></div></section>
-      <section className="rounded-2xl bg-[#f1dfbf] p-5 sm:p-6 rise-in rise-in-delay-2"><div className="flex items-center gap-2 text-[#9f632f]"><Lightbulb size={17} /><p className="text-[11px] font-bold uppercase tracking-[.17em]">Parent note</p></div><p className="mt-4 font-display text-[22px] leading-tight text-[#6a422d]">“You don’t need to know every answer to be a brilliant Gaeilge helper.”</p><Link href="/help" data-testid="link-parent-note-help" className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-[#9f632f] hover:underline">See how it works <ArrowRight size={14} /></Link></section>
-    </div>
-    <section className="mt-9"><div className="mb-4 flex items-end justify-between"><div><p className="text-[11px] font-bold uppercase tracking-[.17em] text-[#b37b31]">Pick up where you left off</p><h2 className="mt-1 font-display text-2xl text-[#173f43]">Suggested for today</h2></div><Link href="/library" data-testid="link-see-all-topics" className="hidden items-center gap-1 text-xs font-bold text-[#568077] sm:flex">See all topics <ArrowRight size={14} /></Link></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{relevant.map((topic, index) => <TopicCard key={topic.id} topic={{ ...topic, completed: completed.includes(topic.id) }} onComplete={onComplete} index={index} />)}</div></section>
-  </div>;
 }
 
 function TopicCard({ topic, onComplete, index = 0 }: { topic: Topic; onComplete: (id: string) => void; index?: number }) {
@@ -152,7 +62,7 @@ function LibraryPage({ profile, completed, onComplete }: { profile: Profile; com
   const [query, setQuery] = useState('');
   const filtered = topics.filter((topic) => (level === 'All' || topic.level === level || topic.level === 'Rang 2') && (topic.title + topic.irishTitle + topic.category).toLowerCase().includes(query.toLowerCase()));
   const grouped = (['Tús maith', 'An scoil', 'Mé féin', 'An aimsir', 'Ag tógáil abairtí'] as Category[]).map((category) => ({ category, items: filtered.filter((topic) => topic.category === category) })).filter((group) => group.items.length);
-  return <div><PageHeading eyebrow="Leabharlann / library" title="Find your next small win." description="Short, friendly topics for the moments that come up at the kitchen table." action={<Link href="/help" data-testid="link-library-help" className="inline-flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] hover:-translate-y-0.5">Not sure where to start? <ArrowRight size={15} /></Link>} /><div className="mb-8 flex flex-col gap-3 rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-3 sm:flex-row"><div className="relative flex-1"><Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#91a099]" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search topics or Irish words" data-testid="input-search-topics" className="h-11 w-full rounded-xl bg-[#f3eee5] pl-10 pr-3 text-sm text-[#173f43] outline-none ring-[#e9b94f] placeholder:text-[#9da59c] focus:ring-2" /></div><div className="relative"><SlidersHorizontal size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#80928a]" /><select value={level} onChange={(event) => setLevel(event.target.value as Level | 'All')} data-testid="select-library-level" className="h-11 w-full appearance-none rounded-xl border-0 bg-[#f3eee5] pl-9 pr-10 text-sm font-semibold text-[#315e5d] outline-none focus:ring-2 focus:ring-[#e9b94f] sm:w-52"><option value="All">All class levels</option>{levels.map((item) => <option key={item} value={item}>{item}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#80928a]" /></div></div>{grouped.length === 0 ? <EmptyState query={query} onClear={() => setQuery('')} /> : <div className="space-y-9">{grouped.map((group) => <section key={group.category}><div className="mb-4 flex items-center gap-3"><span className="h-px flex-1 bg-[#e5d9c9]" /><h2 className="font-display text-xl text-[#173f43]">{group.category}</h2><span className="h-px flex-1 bg-[#e5d9c9]" /></div><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{group.items.map((topic) => <TopicCard key={topic.id} topic={{ ...topic, completed: completed.includes(topic.id) }} onComplete={onComplete} />)}</div></section>)}</div>}</div>;
+  return <div><PageHeading eyebrow="Topic library" title="Find your next small win." description="Short, friendly topics for the moments that come up at the kitchen table." action={<Link href="/" data-testid="link-library-help" className="inline-flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] hover:-translate-y-0.5">Not sure where to start? <ArrowRight size={15} /></Link>} /><div className="mb-8 flex flex-col gap-3 rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-3 sm:flex-row"><div className="relative flex-1"><Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#91a099]" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search topics or Irish words" data-testid="input-search-topics" className="h-11 w-full rounded-xl bg-[#f3eee5] pl-10 pr-3 text-sm text-[#173f43] outline-none ring-[#e9b94f] placeholder:text-[#9da59c] focus:ring-2" /></div><div className="relative"><SlidersHorizontal size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#80928a]" /><select value={level} onChange={(event) => setLevel(event.target.value as Level | 'All')} data-testid="select-library-level" className="h-11 w-full appearance-none rounded-xl border-0 bg-[#f3eee5] pl-9 pr-10 text-sm font-semibold text-[#315e5d] outline-none focus:ring-2 focus:ring-[#e9b94f] sm:w-52"><option value="All">All class levels</option>{levels.map((item) => <option key={item} value={item}>{item}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#80928a]" /></div></div>{grouped.length === 0 ? <EmptyState query={query} onClear={() => setQuery('')} /> : <div className="space-y-9">{grouped.map((group) => <section key={group.category}><div className="mb-4 flex items-center gap-3"><span className="h-px flex-1 bg-[#e5d9c9]" /><h2 className="font-display text-xl text-[#173f43]">{group.category}</h2><span className="h-px flex-1 bg-[#e5d9c9]" /></div><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{group.items.map((topic) => <TopicCard key={topic.id} topic={{ ...topic, completed: completed.includes(topic.id) }} onComplete={onComplete} />)}</div></section>)}</div>}</div>;
 }
 
 function EmptyState({ query, onClear }: { query: string; onClear: () => void }) {
@@ -339,14 +249,16 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
   )
 }
 
-function HelpPage({ profile }: { profile: Profile }) {
+function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (profile: Profile) => void }) {
   const [homeworkText, setHomeworkText] = useState('');
   const [parentContext, setParentContext] = useState('');
   const [imageDataUrl, setImageDataUrl] = useState('');
   const [imageName, setImageName] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [extrasOpen, setExtrasOpen] = useState(false);
 
   const analyseMutation = useAnalyseHomework();
+  const canSubmit = !photoBusy && (!!homeworkText.trim() || !!imageDataUrl);
 
   const removeImage = () => {
     setImageDataUrl('');
@@ -355,8 +267,7 @@ function HelpPage({ profile }: { profile: Profile }) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (photoBusy || (!homeworkText.trim() && !imageDataUrl)) return;
-
+    if (!canSubmit) return;
     analyseMutation.mutate({
       data: {
         classLevel: profile.level as HomeworkAnalysisInputClassLevel,
@@ -373,72 +284,71 @@ function HelpPage({ profile }: { profile: Profile }) {
     setImageDataUrl('');
     setImageName('');
     setPhotoBusy(false);
+    setExtrasOpen(false);
     analyseMutation.reset();
   };
 
-  if (analyseMutation.isPending) {
-    return <HelpLoadingState />;
-  }
-
+  if (analyseMutation.isPending) return <HelpLoadingState />;
   if (analyseMutation.isSuccess && analyseMutation.data) {
     return <AnalysisResult analysis={analyseMutation.data} onReset={startOver} profile={profile} />;
   }
 
+  const textFilled = !!homeworkText.trim() || !!parentContext.trim();
+
   return (
-    <div className="max-w-3xl">
-      <PageHeading eyebrow="Cabhair / homework help" title="What did they bring home?" description="Take a photo of a lesson page, choose one from your gallery, or paste the text. We’ll untangle it together." />
-      
-      <form onSubmit={handleSubmit} className="space-y-6 rise-in">
+    <div className="mx-auto max-w-2xl">
+      <div className="mb-4 rise-in">
+        <h1 className="font-display text-[30px] leading-[1.05] tracking-[-.03em] text-[#173f43] sm:text-5xl">Stuck on Irish homework?</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[#647872] sm:text-[15px]">Take a photo of the page. We’ll explain it in plain English and show you how to guide them — no Irish needed.</p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-3 rise-in rise-in-delay-1">
         {analyseMutation.isError && (
-          <div className="rounded-xl border border-[#e4b7a6] bg-[#fae9e2] p-4 text-sm text-[#934f3e] rise-in">
-            Sorry, we couldn’t analyse that. Please try again or check the photo quality.
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e4b7a6] bg-[#fae9e2] p-3 text-sm text-[#934f3e]" data-testid="status-analyse-error">
+            <span>Sorry, we couldn’t read that. Try again, or retake the photo in better light.</span>
+            <button type="submit" disabled={!canSubmit} className="rounded-lg border border-[#d9a28f] px-3 py-1.5 text-xs font-bold hover:bg-[#f6dcd1] disabled:opacity-50" data-testid="button-retry-analyse">Try again</button>
           </div>
         )}
 
-        <div className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-5 sm:p-7 transition-all focus-within:border-[#c7d9c6] focus-within:shadow-[0_8px_20px_hsl(187_36%_18%/.04)]">
-          <label className="mb-3 block text-[11px] font-bold uppercase tracking-[.17em] text-[#b37b31]" htmlFor="homework-text">
-            The homework
-          </label>
-          <textarea 
-            id="homework-text"
-            value={homeworkText}
-            onChange={e => setHomeworkText(e.target.value)}
-            className="w-full min-h-[140px] resize-y rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] p-4 text-sm leading-relaxed text-[#173f43] outline-none placeholder:text-[#9da59c] focus:ring-2 focus:ring-[#e9b94f]"
-            placeholder="Type or paste the Irish text here..."
-            data-testid="input-homework-text"
-          />
-
-          <div className="mt-5 flex items-center gap-4">
-            <span className="h-px flex-1 bg-[#e5d9c9]" />
-            <span className="text-[10px] font-bold uppercase tracking-[.15em] text-[#91a099]">Or</span>
-            <span className="h-px flex-1 bg-[#e5d9c9]" />
+        <section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-4 sm:p-6">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#173f43]"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#173f43] text-[11px] text-[#fbf5ea]">1</span>Snap the homework page</h2>
+            <label className="relative flex items-center text-xs font-semibold text-[#47776c]">
+              <span className="sr-only">Class level</span>
+              <select value={profile.level} onChange={(event) => setProfile({ ...profile, level: event.target.value as Level })} data-testid="select-help-level" className="h-8 appearance-none rounded-full border border-[#dfd3c1] bg-[#f3eee5] pl-3 pr-7 outline-none focus:ring-2 focus:ring-[#e9b94f]">
+                {levels.map((level) => <option key={level} value={level}>{level}</option>)}
+              </select>
+              <ChevronDown size={13} className="pointer-events-none absolute right-2" />
+            </label>
           </div>
-
           <HomeworkPhotoInput imageDataUrl={imageDataUrl} imageName={imageName} onSelect={({ dataUrl, name }) => { setImageDataUrl(dataUrl); setImageName(name); }} onClear={removeImage} onBusyChange={setPhotoBusy} />
-        </div>
+          <button type="submit" disabled={!canSubmit} className="group mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#173f43] px-6 py-4 text-[15px] font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] transition hover:-translate-y-0.5 disabled:opacity-45 disabled:hover:translate-y-0" data-testid="button-analyse-homework">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#e9b94f] text-[10px] text-[#173f43]">2</span>
+            Untangle homework <Sparkles size={16} className="text-[#e9b94f]" />
+          </button>
+          <p className="mt-2 text-center text-[11px] text-[#7d8d86]" data-testid="text-submit-hint">
+            {photoBusy ? 'Preparing your photo…' : canSubmit ? `Explained for ${profile.level}.` : 'Add a photo, or type the homework below.'}
+          </p>
+        </section>
 
-        <div className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-5 sm:p-7 transition-all focus-within:border-[#c7d9c6] focus-within:shadow-[0_8px_20px_hsl(187_36%_18%/.04)]">
-          <label className="mb-3 block text-[11px] font-bold uppercase tracking-[.17em] text-[#b37b31]" htmlFor="parent-context">
-            Any extra context? <span className="text-[#91a099] lowercase tracking-normal font-normal">(Optional)</span>
-          </label>
-          <textarea 
-            id="parent-context"
-            value={parentContext}
-            onChange={e => setParentContext(e.target.value)}
-            className="w-full min-h-[90px] resize-y rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] p-4 text-sm leading-relaxed text-[#173f43] outline-none placeholder:text-[#9da59c] focus:ring-2 focus:ring-[#e9b94f]"
-            placeholder="e.g. 'They are stuck on question 3' or 'They don't understand the instructions at the top'"
-            data-testid="input-parent-context"
-          />
-        </div>
-
-        <button 
-           type="submit" 
-           disabled={photoBusy || (!homeworkText.trim() && !imageDataUrl)}
-           className="group inline-flex items-center gap-2 rounded-xl bg-[#173f43] px-6 py-4 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] transition hover:-translate-y-0.5 hover:shadow-[0_6px_0_#0e292b] disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_4px_0_#0e292b]"
-           data-testid="button-analyse-homework"
-        >
-          Untangle homework <Sparkles size={16} className="transition group-hover:text-[#e9b94f]" />
-        </button>
+        <section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1]">
+          <button type="button" onClick={() => setExtrasOpen((v) => !v)} aria-expanded={extrasOpen} aria-controls="homework-extras" data-testid="button-toggle-text-input" className="flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-6">
+            <Type size={17} className="shrink-0 text-[#b37b31]" />
+            <span className="flex-1"><span className="block text-sm font-bold text-[#315e5d]">No photo? Type it instead</span><span className="block text-[11px] text-[#7d8d86]">Optional — paste the Irish or tell us what they’re stuck on{textFilled && !extrasOpen ? ' (added)' : ''}</span></span>
+            <ChevronDown size={17} className={`text-[#80928a] transition-transform ${extrasOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {extrasOpen && <div id="homework-extras" className="space-y-4 border-t border-[#eee6d9] px-4 pb-5 pt-4 sm:px-6 rise-in">
+            <div>
+              <label className="mb-2 block text-[11px] font-bold uppercase tracking-[.15em] text-[#b37b31]" htmlFor="homework-text">The homework text</label>
+              <textarea id="homework-text" value={homeworkText} onChange={e => setHomeworkText(e.target.value)} className="min-h-[120px] w-full resize-y rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] p-3.5 text-sm leading-relaxed text-[#173f43] outline-none placeholder:text-[#9da59c] focus:ring-2 focus:ring-[#e9b94f]" placeholder="Type or paste the Irish here…" data-testid="input-homework-text" />
+            </div>
+            <div>
+              <label className="mb-2 block text-[11px] font-bold uppercase tracking-[.15em] text-[#b37b31]" htmlFor="parent-context">What are they stuck on?</label>
+              <textarea id="parent-context" value={parentContext} onChange={e => setParentContext(e.target.value)} className="min-h-[80px] w-full resize-y rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] p-3.5 text-sm leading-relaxed text-[#173f43] outline-none placeholder:text-[#9da59c] focus:ring-2 focus:ring-[#e9b94f]" placeholder="e.g. Question 3, or the instructions at the top" data-testid="input-parent-context" />
+            </div>
+          </div>}
+        </section>
+        <p className="flex items-start gap-2 px-1 text-[11px] leading-relaxed text-[#7d8d86]"><ShieldCheck size={14} className="mt-0.5 shrink-0" />{PHOTO_PRIVACY_NOTE}</p>
       </form>
     </div>
   )
@@ -451,17 +361,26 @@ function PracticePage({ completed, onComplete }: { completed: string[]; onComple
   const practiceDone = completed.filter((id) => id.startsWith('p')).length;
   const choose = (option: string) => { if (answer) return; setAnswer(option); if (option === item.answer) onComplete(item.id); };
   const next = () => { setIndex((value) => (value + 1) % practiceItems.length); setAnswer(null); };
-  return <div className="max-w-4xl"><PageHeading eyebrow="Cleachtadh / practice" title="A few minutes of brave practice." description="No marks, no pressure. Choose an answer, see why, and move on when you’re ready." action={<div className="flex items-center gap-2 rounded-full bg-[#e8f0e4] px-3 py-2 text-xs font-bold text-[#47776c]"><CheckCircle2 size={15} /> {practiceDone} of {practiceItems.length} complete</div>} /><div className="mb-5 flex items-center gap-2">{practiceItems.map((practice, itemIndex) => <span key={practice.id} className={`h-2 flex-1 rounded-full ${completed.includes(practice.id) ? 'bg-[#78a884]' : itemIndex === index ? 'bg-[#e9b94f]' : 'bg-[#dfd8ca]'}`} />)}</div><section className="rounded-[26px] border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-10"><div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[.18em] text-[#b37b31]"><span>Question {index + 1} / {practiceItems.length}</span><span>Take your time</span></div><h2 className="mt-7 max-w-2xl font-display text-3xl leading-tight text-[#173f43] sm:text-4xl">{item.prompt}</h2><div className="mt-8 grid gap-3 sm:grid-cols-3">{item.options.map((option) => { const isSelected = answer === option; const isCorrect = option === item.answer; const className = !answer ? 'border-[#e1d8ca] bg-[#f6f0e5] hover:-translate-y-0.5 hover:border-[#afcbb2]' : isCorrect ? 'border-[#78a884] bg-[#e4f0e3] text-[#376b59]' : isSelected ? 'border-[#d28b72] bg-[#fae9e2] text-[#934f3e]' : 'border-[#e8e0d5] bg-[#f6f0e5] opacity-60'; return <button type="button" key={option} onClick={() => choose(option)} data-testid={`button-answer-${item.id}-${option.slice(0, 5)}`} className={`min-h-[58px] rounded-xl border px-4 py-3 text-left text-sm font-semibold text-[#315e5d] transition ${className}`}>{option}{answer && isCorrect && <Check size={16} className="float-right mt-0.5" />}</button>; })}</div>{answer && <div className={`mt-6 rounded-2xl p-5 rise-in ${answer === item.answer ? 'bg-[#e4f0e3] text-[#376b59]' : 'bg-[#f1dfbf] text-[#6a422d]'}`}><div className="flex items-center gap-2 font-bold">{answer === item.answer ? <CheckCircle2 size={18} /> : <RotateCcw size={18} />}{answer === item.answer ? 'Go hiontach — that’s it.' : 'Nearly there — have another look.'}</div><p className="mt-2 text-sm leading-relaxed">{item.explanation}</p></div>}<div className="mt-8 flex justify-end">{answer && <button type="button" onClick={next} data-testid="button-next-practice" className="inline-flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] hover:-translate-y-0.5">Next question <ArrowRight size={16} /></button>}</div></section></div>;
+  return <div className="max-w-4xl"><PageHeading eyebrow="Quick practice" title="A few minutes of brave practice." description="No marks, no pressure. Choose an answer, see why, and move on when you’re ready." action={<div className="flex items-center gap-2 rounded-full bg-[#e8f0e4] px-3 py-2 text-xs font-bold text-[#47776c]"><CheckCircle2 size={15} /> {practiceDone} of {practiceItems.length} complete</div>} /><div className="mb-5 flex items-center gap-2">{practiceItems.map((practice, itemIndex) => <span key={practice.id} className={`h-2 flex-1 rounded-full ${completed.includes(practice.id) ? 'bg-[#78a884]' : itemIndex === index ? 'bg-[#e9b94f]' : 'bg-[#dfd8ca]'}`} />)}</div><section className="rounded-[26px] border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-10"><div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[.18em] text-[#b37b31]"><span>Question {index + 1} / {practiceItems.length}</span><span>Take your time</span></div><h2 className="mt-7 max-w-2xl font-display text-3xl leading-tight text-[#173f43] sm:text-4xl">{item.prompt}</h2><div className="mt-8 grid gap-3 sm:grid-cols-3">{item.options.map((option) => { const isSelected = answer === option; const isCorrect = option === item.answer; const className = !answer ? 'border-[#e1d8ca] bg-[#f6f0e5] hover:-translate-y-0.5 hover:border-[#afcbb2]' : isCorrect ? 'border-[#78a884] bg-[#e4f0e3] text-[#376b59]' : isSelected ? 'border-[#d28b72] bg-[#fae9e2] text-[#934f3e]' : 'border-[#e8e0d5] bg-[#f6f0e5] opacity-60'; return <button type="button" key={option} onClick={() => choose(option)} data-testid={`button-answer-${item.id}-${option.slice(0, 5)}`} className={`min-h-[58px] rounded-xl border px-4 py-3 text-left text-sm font-semibold text-[#315e5d] transition ${className}`}>{option}{answer && isCorrect && <Check size={16} className="float-right mt-0.5" />}</button>; })}</div>{answer && <div className={`mt-6 rounded-2xl p-5 rise-in ${answer === item.answer ? 'bg-[#e4f0e3] text-[#376b59]' : 'bg-[#f1dfbf] text-[#6a422d]'}`}><div className="flex items-center gap-2 font-bold">{answer === item.answer ? <CheckCircle2 size={18} /> : <RotateCcw size={18} />}{answer === item.answer ? 'Go hiontach — that’s it.' : 'Nearly there — have another look.'}</div><p className="mt-2 text-sm leading-relaxed">{item.explanation}</p></div>}<div className="mt-8 flex justify-end">{answer && <button type="button" onClick={next} data-testid="button-next-practice" className="inline-flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] hover:-translate-y-0.5">Next question <ArrowRight size={16} /></button>}</div></section></div>;
 }
 
 function SettingsPage({ profile, setProfile, completed, clearProgress, notify }: { profile: Profile; setProfile: (profile: Profile) => void; completed: string[]; clearProgress: () => void; notify: (message: string) => void }) {
   const [saved, setSaved] = useState(false);
   const update = (next: Partial<Profile>) => { setProfile({ ...profile, ...next }); setSaved(true); notify('Your settings are saved'); window.setTimeout(() => setSaved(false), 1800); };
-  return <div className="max-w-3xl"><PageHeading eyebrow="Socruithe / settings" title="Make it yours." description="A few thoughtful choices help Gaeilge Companion meet your family where you are." />{saved && <div className="mb-5 flex items-center gap-2 rounded-xl border border-[#b9d5bb] bg-[#e6f1e4] px-4 py-3 text-sm font-semibold text-[#44765f] rise-in"><CheckCircle2 size={17} /> Settings saved for next time.</div>}<div className="space-y-5"><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e8f0e4] text-[#568077]"><GraduationCap size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Your child’s learning path</h2><p className="mt-1 text-sm text-[#758780]">We’ll use this to suggest the right starting points.</p></div></div><label className="mt-7 block text-xs font-bold uppercase tracking-[.13em] text-[#6c837b]" htmlFor="child-name">Child’s first name</label><input id="child-name" value={profile.firstName} onChange={(event) => update({ firstName: event.target.value })} data-testid="input-child-name" className="mt-2 h-11 w-full rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] px-3 text-sm text-[#173f43] outline-none focus:ring-2 focus:ring-[#e9b94f] sm:max-w-sm" /><label className="mt-5 block text-xs font-bold uppercase tracking-[.13em] text-[#6c837b]" htmlFor="child-level">Class level</label><div className="relative mt-2 sm:max-w-sm"><select id="child-level" value={profile.level} onChange={(event) => update({ level: event.target.value as Level })} data-testid="select-child-level" className="h-11 w-full appearance-none rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] px-3 pr-9 text-sm font-semibold text-[#315e5d] outline-none focus:ring-2 focus:ring-[#e9b94f]">{levels.map((level) => <option key={level}>{level}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#80928a]" /></div></section><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f1dfbf] text-[#a46b31]"><Type size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Phonetic spelling</h2><p className="mt-1 text-sm text-[#758780]">Show phonetic spelling (how it sounds) alongside Irish phrases.</p></div></div><button type="button" onClick={() => update({ phoneticsEnabled: !profile.phoneticsEnabled })} data-testid="button-toggle-phonetics" className="mt-6 flex w-full items-center justify-between rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] p-4 text-left sm:max-w-lg"><span><span className="block text-sm font-bold text-[#315e5d]">Show phonetics</span><span className="mt-1 block text-xs text-[#82918a]">{profile.phoneticsEnabled ? 'On — see how words sound' : 'Off — hide phonetic hints'}</span></span><span className={`relative h-6 w-11 rounded-full transition ${profile.phoneticsEnabled ? 'bg-[#5c9271]' : 'bg-[#c8c6b9]'}`}><span className={`absolute top-1 h-4 w-4 rounded-full bg-[#fbf8f1] transition-transform ${profile.phoneticsEnabled ? 'translate-x-6' : 'translate-x-1'}`} /></span></button></section><RegionSettingsNote /><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f7e5dc] text-[#a66049]"><RotateCcw size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Local progress</h2><p className="mt-1 text-sm text-[#758780]">{completed.length} learning {completed.length === 1 ? 'item' : 'items'} completed on this device.</p></div></div><button type="button" onClick={() => { if (window.confirm('Clear your completed topics and practice?')) { clearProgress(); notify('Local progress cleared'); } }} data-testid="button-clear-progress" className="mt-6 rounded-xl border border-[#e4b7a6] px-4 py-3 text-sm font-bold text-[#a66049] hover:bg-[#fbeee8]">Clear local progress</button></section></div></div>;
+  return <div className="max-w-3xl"><PageHeading eyebrow="Settings" title="Make it yours." description="A few thoughtful choices help IrishPal meet your family where you are." />{saved && <div className="mb-5 flex items-center gap-2 rounded-xl border border-[#b9d5bb] bg-[#e6f1e4] px-4 py-3 text-sm font-semibold text-[#44765f] rise-in"><CheckCircle2 size={17} /> Settings saved for next time.</div>}<div className="space-y-5"><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e8f0e4] text-[#568077]"><GraduationCap size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Your child’s learning path</h2><p className="mt-1 text-sm text-[#758780]">We’ll use this to suggest the right starting points.</p></div></div><label className="mt-7 block text-xs font-bold uppercase tracking-[.13em] text-[#6c837b]" htmlFor="child-name">Child’s first name</label><input id="child-name" value={profile.firstName} onChange={(event) => update({ firstName: event.target.value })} data-testid="input-child-name" className="mt-2 h-11 w-full rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] px-3 text-sm text-[#173f43] outline-none focus:ring-2 focus:ring-[#e9b94f] sm:max-w-sm" /><label className="mt-5 block text-xs font-bold uppercase tracking-[.13em] text-[#6c837b]" htmlFor="child-level">Class level</label><div className="relative mt-2 sm:max-w-sm"><select id="child-level" value={profile.level} onChange={(event) => update({ level: event.target.value as Level })} data-testid="select-child-level" className="h-11 w-full appearance-none rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] px-3 pr-9 text-sm font-semibold text-[#315e5d] outline-none focus:ring-2 focus:ring-[#e9b94f]">{levels.map((level) => <option key={level}>{level}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#80928a]" /></div></section><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f1dfbf] text-[#a46b31]"><Type size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Phonetic spelling</h2><p className="mt-1 text-sm text-[#758780]">Show phonetic spelling (how it sounds) alongside Irish phrases.</p></div></div><button type="button" onClick={() => update({ phoneticsEnabled: !profile.phoneticsEnabled })} data-testid="button-toggle-phonetics" className="mt-6 flex w-full items-center justify-between rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] p-4 text-left sm:max-w-lg"><span><span className="block text-sm font-bold text-[#315e5d]">Show phonetics</span><span className="mt-1 block text-xs text-[#82918a]">{profile.phoneticsEnabled ? 'On — see how words sound' : 'Off — hide phonetic hints'}</span></span><span className={`relative h-6 w-11 rounded-full transition ${profile.phoneticsEnabled ? 'bg-[#5c9271]' : 'bg-[#c8c6b9]'}`}><span className={`absolute top-1 h-4 w-4 rounded-full bg-[#fbf8f1] transition-transform ${profile.phoneticsEnabled ? 'translate-x-6' : 'translate-x-1'}`} /></span></button></section><RegionSettingsNote /><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f7e5dc] text-[#a66049]"><RotateCcw size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Local progress</h2><p className="mt-1 text-sm text-[#758780]">{completed.length} learning {completed.length === 1 ? 'item' : 'items'} completed on this device.</p></div></div><button type="button" onClick={() => { if (window.confirm('Clear your completed topics and practice?')) { clearProgress(); notify('Local progress cleared'); } }} data-testid="button-clear-progress" className="mt-6 rounded-xl border border-[#e4b7a6] px-4 py-3 text-sm font-bold text-[#a66049] hover:bg-[#fbeee8]">Clear local progress</button></section></div></div>;
 }
 
 function RouterView({ profile, setProfile, completed, onComplete, clearProgress, notify }: { profile: Profile; setProfile: (profile: Profile) => void; completed: string[]; onComplete: (id: string) => void; clearProgress: () => void; notify: (message: string) => void }) {
-  return <Switch><Route path="/" component={() => <HomePage profile={profile} completed={completed} onComplete={onComplete} />} /><Route path="/library/:id" component={() => <TopicDetailPage profile={profile} completed={completed} onComplete={onComplete} />} /><Route path="/library" component={() => <LibraryPage profile={profile} completed={completed} onComplete={onComplete} />} /><Route path="/help" component={() => <HelpPage profile={profile} />} /><Route path="/pronunciation" component={() => <PronunciationPage level={profile.level} />} /><Route path="/practice" component={() => <PracticePage completed={completed} onComplete={onComplete} />} /><Route path="/settings" component={() => <SettingsPage profile={profile} setProfile={setProfile} completed={completed} clearProgress={clearProgress} notify={notify} />} /><Route component={NotFound} /></Switch>;
+  return <Switch>
+    <Route path="/"><HelpPage profile={profile} setProfile={setProfile} /></Route>
+    <Route path="/library/:id"><TopicDetailPage profile={profile} completed={completed} onComplete={onComplete} /></Route>
+    <Route path="/library"><LibraryPage profile={profile} completed={completed} onComplete={onComplete} /></Route>
+    <Route path="/help"><HelpPage profile={profile} setProfile={setProfile} /></Route>
+    <Route path="/pronunciation"><PronunciationPage level={profile.level} /></Route>
+    <Route path="/practice"><PracticePage completed={completed} onComplete={onComplete} /></Route>
+    <Route path="/settings"><SettingsPage profile={profile} setProfile={setProfile} completed={completed} clearProgress={clearProgress} notify={notify} /></Route>
+    <Route component={NotFound} />
+  </Switch>;
 }
 
 function App() {

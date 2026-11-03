@@ -66,31 +66,31 @@ export function HomeworkPhotoInput({ imageDataUrl, imageName, onSelect, onClear,
   };
 
   return (
-    <div className="mt-5" data-testid="homework-photo-input">
-      <p className="mb-3 text-xs font-semibold text-[#647872]">Photograph a worksheet, lesson page, or page from a book.</p>
-      {imageDataUrl && (
-        <div className="mb-4 overflow-hidden rounded-xl border border-[#c4d8c9] bg-[#eef5e9]">
-          <img src={imageDataUrl} alt="Selected homework page" className="max-h-72 w-full bg-white object-contain" data-testid="image-homework-preview" />
-          <div className="flex items-center gap-3 p-3">
+    <div data-testid="homework-photo-input">
+      {imageDataUrl ? (
+        <div className="mb-3 overflow-hidden rounded-xl border border-[#c4d8c9] bg-[#eef5e9]">
+          <img src={imageDataUrl} alt="Selected homework page" className="max-h-56 w-full bg-[#f3efe6] object-contain sm:max-h-72" data-testid="image-homework-preview" />
+          <div className="flex items-center gap-3 px-3 py-1.5">
             <FileImage size={18} className="shrink-0 text-[#598d72]" />
             <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[#315e5d]">{imageName}</span>
             <button type="button" onClick={clear} aria-label="Remove selected page photo" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#a66049] hover:bg-[#fbeee8]" data-testid="button-remove-image"><X size={18} /></button>
           </div>
         </div>
+      ) : (
+        <p className="mb-3 text-sm leading-relaxed text-[#647872]">A worksheet, a lesson page or a page from their book all work.</p>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <button type="button" disabled={reading} onClick={() => { setError(''); setCameraOpen(true); }} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#173f43] px-4 py-4 text-sm font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] disabled:opacity-60" data-testid="button-take-photo">
-          <Camera size={19} />{imageDataUrl ? 'Take another photo' : 'Take a photo'}
+      <div className="grid grid-cols-[1.4fr_1fr] gap-2.5">
+        <button type="button" disabled={reading} onClick={() => { setError(''); setCameraOpen(true); }} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#e9b94f] px-3 py-3 text-sm font-bold text-[#173f43] shadow-[0_4px_0_#c8902d] transition active:translate-y-0.5 disabled:opacity-60" data-testid="button-take-photo">
+          <Camera size={19} />{imageDataUrl ? 'Retake photo' : 'Take a photo'}
         </button>
-        <button type="button" disabled={reading} onClick={() => galleryRef.current?.click()} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl border border-dashed border-[#c4d8c9] bg-[#fbf8f1] px-4 py-4 text-sm font-bold text-[#47776c] hover:border-[#8ab599] hover:bg-[#edf5e9] disabled:opacity-60" data-testid="button-upload-photo">
-          <FileImage size={19} />Choose from gallery
+        <button type="button" disabled={reading} onClick={() => galleryRef.current?.click()} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl border border-dashed border-[#c4d8c9] bg-[#fbf8f1] px-3 py-3 text-sm font-bold text-[#47776c] hover:border-[#8ab599] hover:bg-[#edf5e9] disabled:opacity-60" data-testid="button-upload-photo">
+          <FileImage size={18} />{imageDataUrl ? 'Change' : 'Upload'}
         </button>
       </div>
       <input type="file" ref={galleryRef} accept="image/jpeg,image/png,image/webp" className="hidden" data-testid="input-worksheet-upload" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; selectFile(file); }} />
       <input type="file" ref={nativeRef} accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" data-testid="input-worksheet-camera" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; selectFile(file); }} />
       {reading && <p role="status" className="mt-3 flex items-center gap-2 text-xs text-[#47776c]"><Loader2 size={14} className="animate-spin" />Preparing your photo…</p>}
       {error && <p role="alert" className="mt-3 text-xs font-semibold text-[#a66049]" data-testid="status-photo-error">{error}</p>}
-      <p className="mt-3 text-[11px] leading-relaxed text-[#758780]">JPEG, PNG or WebP, up to 8 MB. The camera preview stays on your device. Your selected page is sent for AI analysis only when you press “Untangle homework”.</p>
       {cameraOpen && <CameraCapture
         onClose={() => setCameraOpen(false)}
         onPhoto={(file) => { setCameraOpen(false); selectFile(file); }}
@@ -99,3 +99,5 @@ export function HomeworkPhotoInput({ imageDataUrl, imageName, onSelect, onClear,
     </div>
   );
 }
+
+export const PHOTO_PRIVACY_NOTE = 'JPEG, PNG or WebP, up to 8 MB. The camera preview stays on your device. Your page is only sent for AI analysis when you press “Untangle homework”.';

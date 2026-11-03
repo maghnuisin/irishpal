@@ -7,4 +7,6 @@ Parents should be able to photograph a lesson page or a page from a lesson book 
 
 **Why:** The user found that gallery-only upload added steps when testing and explicitly wants fewer steps for parents.
 
-**How to apply:** Keep direct camera capture an obvious starting action when evolving homework intake; gallery upload remains an alternative, not a required intermediate step.
+The user later said the photo-intake page is the most useful part based on their experience, and requested it as the app's starting point with a photo/upload prompt and Untangle CTA.
+
+**How to apply:** Prioritize the photo-to-guidance workflow over dashboards or browsing. Keep direct camera capture an obvious starting action; gallery upload remains an alternative, not a required intermediate step. Typed homework and supporting learning pages should remain usable but secondary.
