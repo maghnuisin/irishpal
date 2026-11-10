@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
@@ -79,7 +79,7 @@
   --elevate-1: rgba(0, 0, 0, 0.03);
   --elevate-2: rgba(0, 0, 0, 0.08);
 
-  --background: 39 45% 96%;
+  --background: 140 20% 97%;
   --foreground: 187 36% 18%;
   --border: 37 27% 84%;
   --card: 42 50% 99%;
@@ -113,9 +113,9 @@
   --chart-3: 11 67% 63%;
   --chart-4: 95 29% 52%;
   --chart-5: 270 27% 58%;
-  --app-font-sans: 'DM Sans', ui-sans-serif, sans-serif;
-  --app-font-serif: 'Fraunces', Georgia, serif;
-  --app-font-mono: 'DM Sans', ui-monospace, monospace;
+  --app-font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --app-font-serif: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --app-font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --radius: 0.85rem;
   --shadow-2xs: 0px 2px 0px 0px hsl(187 36% 18% / 0.03);
   --shadow-xs: 0px 2px 0px 0px hsl(187 36% 18% / 0.04);
@@ -273,8 +273,7 @@
   body {
     min-width: 320px;
     background:
-      radial-gradient(circle at 7% 4%, hsl(39 88% 63% / 0.13), transparent 24rem),
-      hsl(var(--background));
+hsl(var(--background));
   }
 
   button, a, input, select {
@@ -442,3 +441,61 @@
 .irish-hint-sample { font-family: var(--font-display, serif); font-size: 13px; color: #173f43; }
 .word-card[data-state="open"] { animation: word-card-in .16s ease-out; }
 @keyframes word-card-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- IrishPal focused redesign ---------- */
+:root {
+  --ip-bg: hsl(140 20% 97%);
+  --ip-surface: hsl(140 25% 99.5%);
+  --ip-surface-2: hsl(140 16% 94%);
+  --ip-line: hsl(145 12% 88%);
+  --ip-ink: hsl(160 30% 12%);
+  --ip-muted: hsl(160 8% 40%);
+  --ip-green: hsl(152 68% 32%);
+  --ip-green-deep: hsl(154 72% 22%);
+  --ip-green-soft: hsl(146 45% 91%);
+  --ip-error: hsl(8 62% 42%);
+  --ip-error-soft: hsl(10 70% 95%);
+}
+.ip-app { background: var(--ip-bg); color: var(--ip-ink); }
+.ip-card { background: var(--ip-surface); border: 1px solid var(--ip-line); border-radius: 22px; padding: 22px; box-shadow: 0 1px 2px hsl(160 30% 12% / .04), 0 8px 24px -12px hsl(160 30% 12% / .08); }
+@media (min-width: 640px) { .ip-card { padding: 26px; } }
+.ip-primary-btn { display: flex; width: 100%; min-height: 58px; align-items: center; justify-content: center; gap: 10px; border-radius: 18px; background: var(--ip-green); color: #fbfdfb; font-size: 17px; font-weight: 700; letter-spacing: -.01em; box-shadow: 0 4px 0 var(--ip-green-deep); transition: transform .12s ease, box-shadow .12s ease, opacity .2s, background-color .2s; }
+.ip-primary-btn:hover:not(:disabled) { background: hsl(152 68% 29%); }
+.ip-primary-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 var(--ip-green-deep); }
+.ip-primary-btn:disabled { background: hsl(145 10% 82%); color: hsl(160 8% 48%); box-shadow: 0 4px 0 hsl(145 10% 74%); cursor: not-allowed; }
+.ip-primary-btn:focus-visible, .ip-secondary-btn:focus-visible, .ip-ghost-btn:focus-visible, .ip-dropzone:focus-visible { outline: 3px solid hsl(152 68% 32% / .45); outline-offset: 3px; }
+.ip-secondary-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 22px; border-radius: 14px; background: var(--ip-surface); border: 2px solid var(--ip-line); color: var(--ip-ink); font-weight: 700; font-size: 15px; box-shadow: 0 3px 0 var(--ip-line); transition: transform .12s, box-shadow .12s; }
+.ip-secondary-btn:active { transform: translateY(3px); box-shadow: none; }
+.ip-ghost-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 12px; color: var(--ip-green-deep); font-weight: 600; font-size: 14px; transition: background-color .15s, transform .12s; }
+.ip-ghost-btn:hover:not(:disabled) { background: var(--ip-green-soft); }
+.ip-ghost-btn:active:not(:disabled) { transform: scale(.97); }
+.ip-ghost-btn:disabled { opacity: .5; }
+.ip-dropzone { display: flex; width: 100%; flex-direction: column; align-items: center; gap: 4px; padding: 34px 20px 30px; border-radius: 20px; border: 2px dashed hsl(150 30% 78%); background: hsl(146 40% 96.5%); transition: border-color .2s, background-color .2s, transform .15s; }
+.ip-dropzone:hover:not(:disabled) { border-color: var(--ip-green); background: var(--ip-green-soft); }
+.ip-dropzone:active:not(:disabled) { transform: scale(.99); }
+.ip-dropzone:disabled { opacity: .7; }
+.ip-dropzone-icon { display: flex; height: 60px; width: 60px; margin-bottom: 10px; align-items: center; justify-content: center; border-radius: 20px; background: var(--ip-green); color: #fbfdfb; box-shadow: 0 4px 0 var(--ip-green-deep); transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+.ip-dropzone:hover:not(:disabled) .ip-dropzone-icon { transform: translateY(-2px) rotate(-4deg); }
+.ip-input { width: 100%; resize: vertical; border-radius: 14px; background: var(--ip-surface-2); padding: 14px; font-size: 15px; line-height: 1.55; color: var(--ip-ink); outline: none; border: 1.5px solid transparent; transition: border-color .15s, background-color .15s; }
+.ip-input:focus { border-color: var(--ip-green); background: var(--ip-surface); }
+.ip-input::placeholder { color: hsl(160 6% 60%); }
+.ip-dock { position: sticky; bottom: 0; z-index: 30; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--ip-bg) 70%, transparent); }
+.ip-dock > * { max-width: 36rem; margin-inline: auto; }
+.ip-fade { animation: ip-fade .45s cubic-bezier(.2,.8,.2,1) both; }
+.ip-fade-2 { animation-delay: .08s; }
+@keyframes ip-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.ip-skeleton { border-radius: 99px; background: var(--ip-surface-2); animation: ip-shimmer 1.6s ease-in-out infinite; }
+@keyframes ip-shimmer { 50% { opacity: .45; } }
+.ip-loader { display: flex; gap: 8px; justify-content: center; }
+.ip-loader span { height: 14px; width: 14px; border-radius: 99px; background: var(--ip-green); animation: ip-bounce 1s ease-in-out infinite; }
+.ip-loader span:nth-child(2) { animation-delay: .15s; }
+.ip-loader span:nth-child(3) { animation-delay: .3s; }
+@keyframes ip-bounce { 0%, 80%, 100% { transform: translateY(0); opacity: .5; } 40% { transform: translateY(-12px); opacity: 1; } }
+.ip-app .irish-word { text-decoration-color: hsl(152 50% 40% / .6); }
+.ip-app .irish-word:hover, .ip-app .irish-word-open { background: hsl(146 45% 88%); text-decoration-color: var(--ip-green); }
+.ip-app .irish-word:focus-visible { outline-color: var(--ip-green); }
+@media (prefers-reduced-motion: reduce) {
+  .ip-fade, .ip-skeleton, .ip-loader span, .rise-in, .word-card[data-state="open"] { animation: none !important; }
+  .ip-primary-btn, .ip-secondary-btn, .ip-ghost-btn, .ip-dropzone, .ip-dropzone-icon { transition: none !important; }
+  .ip-primary-btn:active:not(:disabled), .ip-dropzone:active:not(:disabled), .ip-dropzone:hover:not(:disabled) .ip-dropzone-icon { transform: none; }
+}

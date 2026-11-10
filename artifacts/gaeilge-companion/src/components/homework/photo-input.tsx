@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, FileImage, Loader2, X } from 'lucide-react';
+import { Camera, CheckCircle2, FileImage, Loader2, X } from 'lucide-react';
 import { CameraCapture } from './camera-capture';
 
 type Props = {
@@ -68,29 +68,32 @@ export function HomeworkPhotoInput({ imageDataUrl, imageName, onSelect, onClear,
   return (
     <div data-testid="homework-photo-input">
       {imageDataUrl ? (
-        <div className="mb-3 overflow-hidden rounded-xl border border-[#c4d8c9] bg-[#eef5e9]">
-          <img src={imageDataUrl} alt="Selected homework page" className="max-h-56 w-full bg-[#f3efe6] object-contain sm:max-h-72" data-testid="image-homework-preview" />
-          <div className="flex items-center gap-3 px-3 py-1.5">
-            <FileImage size={18} className="shrink-0 text-[#598d72]" />
-            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[#315e5d]">{imageName}</span>
-            <button type="button" onClick={clear} aria-label="Remove selected page photo" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#a66049] hover:bg-[#fbeee8]" data-testid="button-remove-image"><X size={18} /></button>
+        <div className="ip-fade overflow-hidden rounded-2xl bg-[var(--ip-surface-2)]">
+          <div className="relative">
+            <img src={imageDataUrl} alt="Selected homework page" className="max-h-72 w-full object-contain sm:max-h-80" data-testid="image-homework-preview" />
+            <button type="button" onClick={clear} aria-label="Remove selected page photo" className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--ip-ink)]/70 text-white backdrop-blur transition hover:bg-[var(--ip-ink)] active:scale-95" data-testid="button-remove-image"><X size={18} /></button>
+          </div>
+          <div className="flex items-center gap-2 px-4 py-3">
+            <CheckCircle2 size={17} className="shrink-0 text-[var(--ip-green)]" />
+            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--ip-ink)]">{imageName || 'Homework page'}</span>
+            <button type="button" disabled={reading} onClick={() => { setError(''); setCameraOpen(true); }} className="ip-ghost-btn !px-2 !text-[13px]" data-testid="button-take-photo"><Camera size={15} />Retake</button>
+            <button type="button" disabled={reading} onClick={() => galleryRef.current?.click()} className="ip-ghost-btn !px-2 !text-[13px]" data-testid="button-upload-photo"><FileImage size={15} />Change</button>
           </div>
         </div>
       ) : (
-        <p className="mb-3 text-sm leading-relaxed text-[#647872]">A worksheet, a lesson page or a page from their book all work.</p>
+        <div className="space-y-2.5">
+          <button type="button" disabled={reading} onClick={() => { setError(''); setCameraOpen(true); }} className="ip-dropzone" data-testid="button-take-photo">
+            <span className="ip-dropzone-icon">{reading ? <Loader2 size={26} className="animate-spin" /> : <Camera size={26} />}</span>
+            <span className="text-[17px] font-bold text-[var(--ip-ink)]">Take a photo of the page</span>
+            <span className="text-[13px] text-[var(--ip-muted)]">Worksheet, lesson page or textbook</span>
+          </button>
+          <button type="button" disabled={reading} onClick={() => galleryRef.current?.click()} className="ip-ghost-btn mx-auto" data-testid="button-upload-photo"><FileImage size={16} />Upload from your photos</button>
+        </div>
       )}
-      <div className="grid grid-cols-[1.4fr_1fr] gap-2.5">
-        <button type="button" disabled={reading} onClick={() => { setError(''); setCameraOpen(true); }} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#e9b94f] px-3 py-3 text-sm font-bold text-[#173f43] shadow-[0_4px_0_#c8902d] transition active:translate-y-0.5 disabled:opacity-60" data-testid="button-take-photo">
-          <Camera size={19} />{imageDataUrl ? 'Retake photo' : 'Take a photo'}
-        </button>
-        <button type="button" disabled={reading} onClick={() => galleryRef.current?.click()} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl border border-dashed border-[#c4d8c9] bg-[#fbf8f1] px-3 py-3 text-sm font-bold text-[#47776c] hover:border-[#8ab599] hover:bg-[#edf5e9] disabled:opacity-60" data-testid="button-upload-photo">
-          <FileImage size={18} />{imageDataUrl ? 'Change' : 'Upload'}
-        </button>
-      </div>
       <input type="file" ref={galleryRef} accept="image/jpeg,image/png,image/webp" className="hidden" data-testid="input-worksheet-upload" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; selectFile(file); }} />
       <input type="file" ref={nativeRef} accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" data-testid="input-worksheet-camera" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; selectFile(file); }} />
-      {reading && <p role="status" className="mt-3 flex items-center gap-2 text-xs text-[#47776c]"><Loader2 size={14} className="animate-spin" />Preparing your photo…</p>}
-      {error && <p role="alert" className="mt-3 text-xs font-semibold text-[#a66049]" data-testid="status-photo-error">{error}</p>}
+      {reading && <p role="status" className="mt-3 flex items-center justify-center gap-2 text-[13px] text-[var(--ip-green-deep)]"><Loader2 size={14} className="animate-spin" />Preparing your photo…</p>}
+      {error && <p role="alert" className="mt-3 rounded-xl bg-[var(--ip-error-soft)] px-3 py-2 text-[13px] font-semibold text-[var(--ip-error)]" data-testid="status-photo-error">{error}</p>}
       {cameraOpen && <CameraCapture
         onClose={() => setCameraOpen(false)}
         onPhoto={(file) => { setCameraOpen(false); selectFile(file); }}

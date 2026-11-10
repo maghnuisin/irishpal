@@ -6,7 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   ArrowLeft, ArrowRight, BookMarked, Check, CheckCircle2,
   ChevronDown, CircleHelp, Compass, EyeOff, GraduationCap,
-  Lightbulb, ListChecks, MessageCircle, RotateCcw,
+  Lightbulb, ListChecks, Loader2, MessageCircle, RotateCcw, Camera, Volume2,
   Search, ShieldCheck, Sparkles, SlidersHorizontal, Type,
 } from 'lucide-react';
 import { Link, Route, Switch, useLocation, useParams, Router as WouterRouter } from 'wouter';
@@ -94,17 +94,19 @@ function TopicDetailPage({ profile, completed, onComplete }: { profile: Profile;
   </div>;
 }
 
-function HelpLoadingState() {
+function HelpLoadingState({ hasPhoto }: { hasPhoto: boolean }) {
   return (
-    <div className="max-w-2xl py-20 text-center rise-in">
-      <div className="relative mx-auto mb-8 flex h-24 w-24 items-center justify-center rounded-full bg-[#e8f0e4]">
-        <div className="absolute inset-0 rounded-full border-4 border-[#b9d5bb] border-t-[#47776c] animate-spin" />
-        <Sparkles className="text-[#47776c] animate-pulse" size={32} />
-      </div>
-      <h2 className="font-display text-3xl text-[#173f43]">Untangling the Irish...</h2>
-      <p className="mt-3 text-sm text-[#647872]">Reading the homework and finding the best way to help.</p>
+    <div className="mx-auto max-w-md py-16 text-center ip-fade" role="status" aria-live="polite" data-testid="status-analysing">
+      <div className="ip-loader mx-auto mb-8" aria-hidden="true"><span /><span /><span /></div>
+      <h1 className="text-[28px] font-bold tracking-[-.03em] text-[var(--ip-ink)]">Untangling it now</h1>
+      <p className="mt-2 text-[15px] text-[var(--ip-muted)]">{hasPhoto ? 'Turning your page into a plain-English guide.' : 'Preparing your plain-English guide.'} This may take a moment.</p>
+      <div className="mx-auto mt-10 max-w-xs space-y-2" aria-hidden="true"><div className="ip-skeleton h-3 w-full" /><div className="ip-skeleton h-3 w-4/5" /><div className="ip-skeleton h-3 w-3/5" /></div>
     </div>
-  )
+  );
+}
+
+function Eyebrow({ icon: Icon, children }: { icon: typeof Lightbulb; children: ReactNode }) {
+  return <div className="mb-3 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[.12em] text-[var(--ip-green)]"><Icon size={15} strokeWidth={2.4} />{children}</div>;
 }
 
 function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnalysis; onReset: () => void; profile: Profile }) {
@@ -117,149 +119,113 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
   const M = ({ text, id }: { text: string; id: string }) => <MixedIrishText text={text} segments={segs} testId={id} />;
 
   return (
-    <div className="max-w-4xl space-y-8 rise-in pb-12">
+    <div className="mx-auto max-w-2xl space-y-4 pb-32 ip-fade">
       <div className="flex items-center justify-between">
-        <button type="button" onClick={onReset} className="inline-flex items-center gap-2 text-xs font-bold text-[#66817a] hover:text-[#173f43] transition-colors" data-testid="button-start-over">
-          <ArrowLeft size={15} /> Another piece of homework
-        </button>
-        <span className="rounded-full bg-[#edf3e9] px-3 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-[#568077]">
-          {analysis.subject}
-        </span>
+        <button type="button" onClick={onReset} className="ip-ghost-btn -ml-2" data-testid="button-start-over"><ArrowLeft size={16} /> New page</button>
+        <span className="rounded-full bg-[var(--ip-green-soft)] px-3 py-1 text-[12px] font-semibold text-[var(--ip-green-deep)]">{analysis.subject}</span>
       </div>
 
-      <IrishWordHint className="-mt-4" />
-      <div className="rounded-[26px] bg-[#173f43] p-6 text-[#fbf5ea] sm:p-10 shadow-lg">
-        <p className="mb-3 text-[11px] font-bold uppercase tracking-[.19em] text-[#e9b94f]">The Task</p>
-        <h1 className="font-display text-4xl leading-tight sm:text-5xl text-balance"><M text={analysis.title} id="title" /></h1>
-        <p className="mt-5 text-lg leading-relaxed text-[#b9d2c3]"><M text={analysis.taskSummary} id="summary" /></p>
-        
-        <div className="mt-8 rounded-2xl border border-[#46706d] bg-[#204d51] p-5">
-          <div className="flex items-center gap-2 text-[#e9b94f] mb-2">
-            <GraduationCap size={18} />
-            <span className="text-[11px] font-bold uppercase tracking-[.17em]">Learning Goal</span>
-          </div>
-          <p className="text-sm leading-relaxed text-[#d7e7dd]"><M text={analysis.childGoal} id="goal" /></p>
-        </div>
-      </div>
+      <header className="pt-2">
+        <h1 className="text-balance text-[32px] font-bold leading-[1.08] tracking-[-.035em] text-[var(--ip-ink)] sm:text-[40px]"><M text={analysis.title} id="title" /></h1>
+        <p className="mt-3 text-[17px] leading-relaxed text-[var(--ip-muted)]"><M text={analysis.taskSummary} id="summary" /></p>
+        <IrishWordHint className="mt-3" />
+      </header>
 
-      <div className="grid gap-5 md:grid-cols-[1.1fr_.9fr]">
-        <div className="space-y-5">
-          <section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8">
-            <h2 className="font-display text-2xl text-[#173f43] mb-6">How to guide them</h2>
-            <div className="space-y-6">
-              {analysis.guidedSteps.map((step, idx) => (
-                <div key={idx} className="relative pl-7 before:absolute before:left-[11px] before:top-6 before:bottom-[-24px] before:w-[2px] before:bg-[#e6e0d3] last:before:hidden">
-                  <span className="absolute left-0 top-0 flex h-6 w-6 items-center justify-center rounded-full bg-[#dce9d8] text-[10px] font-bold text-[#24555a] ring-4 ring-[#fbf8f1]">{idx + 1}</span>
-                  <h3 className="font-bold text-[#315e5d]"><M text={step.title} id={`step-${idx}-title`} /></h3>
-                  <div className="mt-3 space-y-3">
-                    <div className="rounded-xl bg-[#f6f0e5] p-4 text-sm shadow-sm border border-[#dfd3c1]">
-                      <span className="block text-[10px] font-bold uppercase tracking-[.15em] text-[#b37b31] mb-2">You ask</span>
-                      <p className="text-[#173f43] font-medium">“<M text={step.parentSays} id={`step-${idx}-says`} />”</p>
-                    </div>
-                    <div className="text-sm text-[#647872] pl-1">
-                      <span className="font-semibold text-[#426662]">They do:</span> <M text={step.childDoes} id={`step-${idx}-does`} />
-                    </div>
-                    {step.hint && <p className="text-xs italic text-[#7b8d85] pl-1">Hint: <M text={step.hint} id={`step-${idx}-hint`} /></p>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+      <section className="ip-card bg-[var(--ip-green-soft)] !border-transparent">
+        <Eyebrow icon={GraduationCap}>What they're learning</Eyebrow>
+        <p className="text-[16px] leading-relaxed text-[var(--ip-ink)]"><M text={analysis.childGoal} id="goal" /></p>
+      </section>
 
-          {analysis.detectedHomeworkText?.trim() && (
-            <section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1]">
-              <button type="button" onClick={() => setShowDetected((v) => !v)} aria-expanded={showDetected} data-testid="button-toggle-detected-text" className="flex w-full items-center gap-3 px-6 py-4 text-left">
-                <Type size={17} className="shrink-0 text-[#b37b31]" />
-                <span className="flex-1 text-sm font-bold text-[#315e5d]">What we read on the page</span>
-                <ChevronDown size={17} className={`text-[#80928a] transition-transform ${showDetected ? 'rotate-180' : ''}`} />
-              </button>
-              {showDetected && <p className="whitespace-pre-wrap border-t border-[#eee6d9] px-6 pb-5 pt-4 font-display text-[17px] leading-relaxed text-[#173f43] rise-in" data-testid="text-detected-homework"><M text={analysis.detectedHomeworkText} id="detected" /></p>}
-            </section>
-          )}
+      {analysis.parentExplanation && (
+        <section className="ip-card">
+          <Eyebrow icon={Lightbulb}>What this means</Eyebrow>
+          <p className="text-[16px] leading-relaxed text-[var(--ip-ink)]"><M text={analysis.parentExplanation} id="explain" /></p>
+        </section>
+      )}
 
-          {analysis.phrases && analysis.phrases.length > 0 && (
-            <section className="rounded-2xl bg-[#f1dfbf] p-6 sm:p-8 text-[#6a422d]">
-              <div className="flex items-center gap-2 text-[#9f632f] mb-5">
-                <MessageCircle size={18} />
-                <h2 className="text-[11px] font-bold uppercase tracking-[.17em]">Useful Phrases</h2>
+      <section className="ip-card">
+        <Eyebrow icon={MessageCircle}>How to guide them</Eyebrow>
+        <ol className="mt-2 space-y-6">
+          {analysis.guidedSteps.map((step, idx) => (
+            <li key={idx} className="relative pl-11">
+              <span className="absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--ip-green)] text-sm font-bold text-white">{idx + 1}</span>
+              <h3 className="pt-1 text-[17px] font-semibold text-[var(--ip-ink)]"><M text={step.title} id={`step-${idx}-title`} /></h3>
+              <div className="mt-3 rounded-2xl bg-[var(--ip-surface-2)] p-4">
+                <span className="mb-1 block text-[12px] font-semibold text-[var(--ip-muted)]">You say</span>
+                <p className="text-[15px] font-medium leading-relaxed text-[var(--ip-ink)]">“<M text={step.parentSays} id={`step-${idx}-says`} />”</p>
               </div>
-              <ul className="space-y-5">
-                {analysis.phrases.map((phrase, idx) => (
-                  <li key={idx} className="border-b border-[#e5d0ab] pb-5 last:border-0 last:pb-0">
-                    <p className="font-display text-[22px] leading-tight text-[#5a3623]"><IrishText text={phrase.irish} testId={`phrase-${idx}`} /></p>
-                    {profile.phoneticsEnabled && phrase.phonetic && (
-                      <p className="mt-1.5 font-mono text-xs text-[#966947] opacity-90 tracking-wide">[{phrase.phonetic}]</p>
-                    )}
-                    <p className="mt-2 text-sm text-[#8e6429]"><M text={phrase.english} id={`phrase-${idx}-meaning`} /></p>
-                    <PhraseAudioButton text={phrase.irish} testId={`button-listen-phrase-${idx}`} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+              <p className="mt-3 text-[15px] leading-relaxed text-[var(--ip-muted)]"><span className="font-semibold text-[var(--ip-ink)]">They do: </span><M text={step.childDoes} id={`step-${idx}-does`} /></p>
+              {step.hint && <p className="mt-2 text-[14px] text-[var(--ip-muted)]"><span className="font-semibold">Hint: </span><M text={step.hint} id={`step-${idx}-hint`} /></p>}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {analysis.phrases && analysis.phrases.length > 0 && (
+        <section className="ip-card">
+          <Eyebrow icon={Volume2}>Useful phrases</Eyebrow>
+          <ul className="divide-y divide-[var(--ip-line)]">
+            {analysis.phrases.map((phrase, idx) => (
+              <li key={idx} className="py-4 first:pt-1 last:pb-0">
+                <p className="text-[20px] font-semibold leading-snug tracking-[-.01em] text-[var(--ip-ink)]"><IrishText text={phrase.irish} testId={`phrase-${idx}`} /></p>
+                {profile.phoneticsEnabled && phrase.phonetic && <p className="mt-1 font-mono text-[13px] text-[var(--ip-green-deep)]">[{phrase.phonetic}]</p>}
+                <p className="mt-1 text-[15px] text-[var(--ip-muted)]"><M text={phrase.english} id={`phrase-${idx}-meaning`} /></p>
+                <PhraseAudioButton text={phrase.irish} testId={`button-listen-phrase-${idx}`} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {analysis.checkUnderstanding && analysis.checkUnderstanding.length > 0 && (
+        <section className="ip-card">
+          <Eyebrow icon={ListChecks}>Check they've got it</Eyebrow>
+          <ul className="space-y-3">
+            {analysis.checkUnderstanding.map((check, idx) => (
+              <li key={idx} className="flex items-start gap-3 text-[15px] leading-relaxed text-[var(--ip-ink)]"><CheckCircle2 size={19} className="mt-0.5 shrink-0 text-[var(--ip-green)]" /><span><M text={check} id={`check-${idx}`} /></span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {analysis.answerCheck && (
+        <section className="ip-card">
+          {!showAnswer ? (
+            <div className="py-2 text-center">
+              <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--ip-surface-2)] text-[var(--ip-muted)]"><EyeOff size={22} /></span>
+              <h2 className="text-[19px] font-bold text-[var(--ip-ink)]">Answers are hidden</h2>
+              <p className="mx-auto mb-5 mt-1 max-w-xs text-[14px] text-[var(--ip-muted)]">Let them try first. Peeking too soon can get in the way of their learning.</p>
+              <button type="button" onClick={() => setShowAnswer(true)} className="ip-secondary-btn" data-testid="button-reveal-answer">Reveal answers</button>
+            </div>
+          ) : (
+            <div className="ip-fade">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-[19px] font-bold text-[var(--ip-ink)]">Answer check</h2>
+                <button type="button" onClick={() => setShowAnswer(false)} className="ip-ghost-btn" data-testid="button-hide-answer"><EyeOff size={15} /> Hide</button>
+              </div>
+              <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[var(--ip-ink)]"><M text={analysis.answerCheck.content} id="answer" /></p>
+              {analysis.safetyNote && <p className="mt-4 rounded-xl bg-[var(--ip-surface-2)] p-3 text-[13px] text-[var(--ip-muted)]"><span className="font-semibold">Note: </span><M text={analysis.safetyNote} id="safety" /></p>}
+            </div>
           )}
-        </div>
+        </section>
+      )}
 
-        <div className="space-y-5">
-           {analysis.parentExplanation && (
-             <section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8">
-                <div className="flex items-center gap-2 text-[#b37b31] mb-3">
-                  <Lightbulb size={18} />
-                  <h2 className="text-[11px] font-bold uppercase tracking-[.17em]">What this means</h2>
-                </div>
-                <p className="text-[15px] leading-relaxed text-[#647872]"><M text={analysis.parentExplanation} id="explain" /></p>
-             </section>
-           )}
+      {analysis.detectedHomeworkText?.trim() && (
+        <section className="ip-card !p-0">
+          <button type="button" onClick={() => setShowDetected((v) => !v)} aria-expanded={showDetected} data-testid="button-toggle-detected-text" className="flex w-full items-center gap-3 px-5 py-4 text-left sm:px-6">
+            <Type size={17} className="shrink-0 text-[var(--ip-muted)]" />
+            <span className="flex-1 text-[15px] font-semibold text-[var(--ip-ink)]">What we read on the page</span>
+            <ChevronDown size={18} className={`text-[var(--ip-muted)] transition-transform duration-200 ${showDetected ? 'rotate-180' : ''}`} />
+          </button>
+          {showDetected && <p className="whitespace-pre-wrap border-t border-[var(--ip-line)] px-5 pb-5 pt-4 text-[16px] leading-relaxed text-[var(--ip-ink)] ip-fade sm:px-6" data-testid="text-detected-homework"><M text={analysis.detectedHomeworkText} id="detected" /></p>}
+        </section>
+      )}
 
-           {analysis.checkUnderstanding && analysis.checkUnderstanding.length > 0 && (
-             <section className="rounded-2xl bg-[#dce9d8] p-6 sm:p-8">
-                <div className="flex items-center gap-2 text-[#487b6b] mb-4">
-                  <ListChecks size={18} />
-                  <h2 className="text-[11px] font-bold uppercase tracking-[.17em]">Check understanding</h2>
-                </div>
-                <ul className="space-y-4">
-                  {analysis.checkUnderstanding.map((check, idx) => (
-                    <li key={idx} className="flex items-start gap-3 text-sm text-[#24555a]">
-                      <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-[#598d72]" />
-                      <span className="leading-relaxed"><M text={check} id={`check-${idx}`} /></span>
-                    </li>
-                  ))}
-                </ul>
-             </section>
-           )}
+      <p className="flex items-start gap-2 px-1 pt-2 text-[12px] leading-relaxed text-[var(--ip-muted)]" data-testid="text-experimental-note"><ShieldCheck size={14} className="mt-0.5 shrink-0" />IrishPal is experimental and can make mistakes. Use it as a guide, and check with the teacher if something seems off.</p>
 
-           {analysis.answerCheck && (
-             <section className="rounded-2xl border border-dashed border-[#d7cbb9] p-6 sm:p-8 bg-[#fdfaf5]">
-               {!showAnswer ? (
-                 <div className="text-center py-2">
-                   <ShieldCheck size={28} className="mx-auto text-[#c39955] mb-3" />
-                   <h2 className="font-display text-xl text-[#173f43] mb-2">Answer check</h2>
-                   <p className="text-[13px] text-[#758780] mb-5 max-w-[220px] mx-auto">Revealing the answer too soon can interrupt their learning.</p>
-                   <button type="button" onClick={() => setShowAnswer(true)} className="rounded-xl bg-[#e9b94f] px-5 py-2.5 text-xs font-bold text-[#173f43] transition hover:bg-[#efc875] hover:-translate-y-0.5" data-testid="button-reveal-answer">
-                     {analysis.answerCheck.label || 'Reveal Answer'}
-                   </button>
-                 </div>
-               ) : (
-                 <div className="rise-in">
-                   <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#e7dccb]">
-                     <h2 className="font-display text-xl text-[#173f43] flex items-center gap-2"><EyeOff size={18} className="text-[#c39955]" /> Answer check</h2>
-                     <button type="button" onClick={() => setShowAnswer(false)} className="text-[11px] font-bold uppercase tracking-wider text-[#91a099] hover:text-[#173f43]" data-testid="button-hide-answer">Hide</button>
-                   </div>
-                   <div className="prose prose-sm prose-stone text-[#647872] max-w-none">
-                     <p className="leading-relaxed whitespace-pre-wrap"><M text={analysis.answerCheck.content} id="answer" /></p>
-                   </div>
-                   {analysis.safetyNote && (
-                     <div className="mt-5 rounded-lg bg-[#fff8e9] p-3 text-xs text-[#8e6429] border border-[#f2dfb6]">
-                       <span className="font-bold">Note:</span> <M text={analysis.safetyNote} id="safety" />
-                     </div>
-                   )}
-                 </div>
-               )}
-             </section>
-           )}
-        </div>
-      </div>
+      <div className="ip-dock"><button type="button" onClick={onReset} className="ip-primary-btn" data-testid="button-start-over-bottom"><Camera size={19} /> Untangle another page</button></div>
     </div>
-  )
+  );
 }
 
 function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (profile: Profile) => void }) {
@@ -273,98 +239,94 @@ function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (prof
   const analyseMutation = useAnalyseHomework();
   const canSubmit = !photoBusy && (!!homeworkText.trim() || !!imageDataUrl);
 
-  const removeImage = () => {
-    setImageDataUrl('');
-    setImageName('');
-  };
+  const removeImage = () => { setImageDataUrl(''); setImageName(''); };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || analyseMutation.isPending) return;
     analyseMutation.mutate({
       data: {
         classLevel: profile.level as HomeworkAnalysisInputClassLevel,
         homeworkText: homeworkText.trim() || undefined,
         imageDataUrl: imageDataUrl || undefined,
         parentContext: parentContext.trim() || undefined,
-      }
+      },
     });
   };
 
   const startOver = () => {
-    setHomeworkText('');
-    setParentContext('');
-    setImageDataUrl('');
-    setImageName('');
-    setPhotoBusy(false);
-    setExtrasOpen(false);
+    setHomeworkText(''); setParentContext(''); setImageDataUrl(''); setImageName('');
+    setPhotoBusy(false); setExtrasOpen(false);
     analyseMutation.reset();
+    window.scrollTo({ top: 0 });
   };
 
-  if (analyseMutation.isPending) return <HelpLoadingState />;
+  if (analyseMutation.isPending) return <HelpLoadingState hasPhoto={!!imageDataUrl} />;
   if (analyseMutation.isSuccess && analyseMutation.data) {
     return <AnalysisResult analysis={analyseMutation.data} onReset={startOver} profile={profile} />;
   }
 
   const textFilled = !!homeworkText.trim() || !!parentContext.trim();
+  const hint = photoBusy ? 'Preparing your photo…' : canSubmit ? `Explained for ${LEVEL_ENGLISH[profile.level]}` : 'Add a photo of the page to continue';
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-4 rise-in">
-        <h1 className="font-display text-[30px] leading-[1.05] tracking-[-.03em] text-[#173f43] sm:text-5xl">Stuck on Irish homework?</h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#647872] sm:text-[15px]">Take a photo of the page. We’ll explain it in plain English and show you how to guide them — no Irish needed.</p>
+    <div className="mx-auto max-w-xl pb-32">
+      <div className="mb-7 text-center ip-fade">
+        <h1 className="text-balance text-[34px] font-bold leading-[1.05] tracking-[-.04em] text-[var(--ip-ink)] sm:text-[44px]">Stuck on Irish homework?</h1>
+        <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-[var(--ip-muted)]">Snap the page. We’ll explain it in plain English and show you how to help. No Irish needed.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3 rise-in rise-in-delay-1">
+      <form id="homework-form" onSubmit={handleSubmit} className="space-y-3 ip-fade ip-fade-2">
         {analyseMutation.isError && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e4b7a6] bg-[#fae9e2] p-3 text-sm text-[#934f3e]" data-testid="status-analyse-error">
-            <span>Sorry, we couldn’t read that. Try again, or retake the photo in better light.</span>
-            <button type="submit" disabled={!canSubmit} className="rounded-lg border border-[#d9a28f] px-3 py-1.5 text-xs font-bold hover:bg-[#f6dcd1] disabled:opacity-50" data-testid="button-retry-analyse">Try again</button>
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--ip-error-soft)] p-4 text-[14px] text-[var(--ip-error)]" data-testid="status-analyse-error">
+            <span className="flex-1">We couldn’t read that one. Try again, or retake the photo in better light.</span>
+            <button type="submit" disabled={!canSubmit} className="ip-ghost-btn !text-[var(--ip-error)]" data-testid="button-retry-analyse"><RotateCcw size={15} /> Try again</button>
           </div>
         )}
 
-        <section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-4 sm:p-6">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-[#173f43]"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#173f43] text-[11px] text-[#fbf5ea]">1</span>Snap the homework page</h2>
-            <label className="relative flex items-center text-xs font-semibold text-[#47776c]">
+        <section className="ip-card">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <span className="text-[15px] font-semibold text-[var(--ip-ink)]">Your child is in</span>
+            <label className="relative flex items-center">
               <span className="sr-only">Class level</span>
-              <select value={profile.level} onChange={(event) => setProfile({ ...profile, level: event.target.value as Level })} data-testid="select-help-level" className="h-8 appearance-none rounded-full border border-[#dfd3c1] bg-[#f3eee5] pl-3 pr-7 outline-none focus:ring-2 focus:ring-[#e9b94f]">
+              <select value={profile.level} onChange={(event) => setProfile({ ...profile, level: event.target.value as Level })} data-testid="select-help-level" className="h-10 appearance-none rounded-full bg-[var(--ip-surface-2)] pl-4 pr-9 text-[14px] font-semibold text-[var(--ip-ink)] outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--ip-green)]">
                 {levels.map((level) => <option key={level} value={level}>{LEVEL_ENGLISH[level]}</option>)}
               </select>
-              <ChevronDown size={13} className="pointer-events-none absolute right-2" />
+              <ChevronDown size={15} className="pointer-events-none absolute right-3 text-[var(--ip-muted)]" />
             </label>
           </div>
           <HomeworkPhotoInput imageDataUrl={imageDataUrl} imageName={imageName} onSelect={({ dataUrl, name }) => { setImageDataUrl(dataUrl); setImageName(name); }} onClear={removeImage} onBusyChange={setPhotoBusy} />
-          <button type="submit" disabled={!canSubmit} className="group mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#173f43] px-6 py-4 text-[15px] font-bold text-[#fbf5ea] shadow-[0_4px_0_#0e292b] transition hover:-translate-y-0.5 disabled:opacity-45 disabled:hover:translate-y-0" data-testid="button-analyse-homework">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#e9b94f] text-[10px] text-[#173f43]">2</span>
-            Untangle homework <Sparkles size={16} className="text-[#e9b94f]" />
-          </button>
-          <p className="mt-2 text-center text-[11px] text-[#7d8d86]" data-testid="text-submit-hint">
-            {photoBusy ? 'Preparing your photo…' : canSubmit ? `Explained for ${LEVEL_ENGLISH[profile.level]}.` : 'Add a photo, or type the homework below.'}
-          </p>
         </section>
 
-        <section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1]">
-          <button type="button" onClick={() => setExtrasOpen((v) => !v)} aria-expanded={extrasOpen} aria-controls="homework-extras" data-testid="button-toggle-text-input" className="flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-6">
-            <Type size={17} className="shrink-0 text-[#b37b31]" />
-            <span className="flex-1"><span className="block text-sm font-bold text-[#315e5d]">No photo? Type it instead</span><span className="block text-[11px] text-[#7d8d86]">Optional — paste the Irish or tell us what they’re stuck on{textFilled && !extrasOpen ? ' (added)' : ''}</span></span>
-            <ChevronDown size={17} className={`text-[#80928a] transition-transform ${extrasOpen ? 'rotate-180' : ''}`} />
+        <div>
+          <button type="submit" disabled={!canSubmit} aria-describedby="submit-hint" className="ip-primary-btn" data-testid="button-analyse-homework">
+            {photoBusy ? <Loader2 size={19} className="animate-spin" /> : <Sparkles size={19} />}Untangle homework
           </button>
-          {extrasOpen && <div id="homework-extras" className="space-y-4 border-t border-[#eee6d9] px-4 pb-5 pt-4 sm:px-6 rise-in">
+          <p id="submit-hint" className="mt-2 text-center text-[12px] text-[var(--ip-muted)]" data-testid="text-submit-hint">{hint}</p>
+        </div>
+
+        <section className="overflow-hidden rounded-2xl">
+          <button type="button" onClick={() => setExtrasOpen((v) => !v)} aria-expanded={extrasOpen} aria-controls="homework-extras" data-testid="button-toggle-text-input" className="ip-ghost-btn mx-auto">
+            <Type size={15} />{extrasOpen ? 'Hide typed text' : 'No photo? Type it instead'}{textFilled && !extrasOpen ? ' (added)' : ''}
+            <ChevronDown size={15} className={`transition-transform duration-200 ${extrasOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {extrasOpen && <div id="homework-extras" className="ip-card mt-2 space-y-4 ip-fade">
             <div>
-              <label className="mb-2 block text-[11px] font-bold uppercase tracking-[.15em] text-[#b37b31]" htmlFor="homework-text">The homework text</label>
-              <textarea id="homework-text" value={homeworkText} onChange={e => setHomeworkText(e.target.value)} className="min-h-[120px] w-full resize-y rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] p-3.5 text-sm leading-relaxed text-[#173f43] outline-none placeholder:text-[#9da59c] focus:ring-2 focus:ring-[#e9b94f]" placeholder="Type or paste the Irish here…" data-testid="input-homework-text" />
+              <label className="mb-2 block text-[13px] font-semibold text-[var(--ip-ink)]" htmlFor="homework-text">The homework text</label>
+              <textarea id="homework-text" value={homeworkText} onChange={(e) => setHomeworkText(e.target.value)} className="ip-input min-h-[120px]" placeholder="Type or paste the Irish here…" data-testid="input-homework-text" />
             </div>
             <div>
-              <label className="mb-2 block text-[11px] font-bold uppercase tracking-[.15em] text-[#b37b31]" htmlFor="parent-context">What are they stuck on?</label>
-              <textarea id="parent-context" value={parentContext} onChange={e => setParentContext(e.target.value)} className="min-h-[80px] w-full resize-y rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] p-3.5 text-sm leading-relaxed text-[#173f43] outline-none placeholder:text-[#9da59c] focus:ring-2 focus:ring-[#e9b94f]" placeholder="e.g. Question 3, or the instructions at the top" data-testid="input-parent-context" />
+              <label className="mb-2 block text-[13px] font-semibold text-[var(--ip-ink)]" htmlFor="parent-context">What are they stuck on? <span className="font-normal text-[var(--ip-muted)]">(optional)</span></label>
+              <textarea id="parent-context" value={parentContext} onChange={(e) => setParentContext(e.target.value)} className="ip-input min-h-[80px]" placeholder="e.g. Question 3, or the instructions at the top" data-testid="input-parent-context" />
             </div>
           </div>}
         </section>
-        <p className="flex items-start gap-2 px-1 text-[11px] leading-relaxed text-[#7d8d86]"><ShieldCheck size={14} className="mt-0.5 shrink-0" />{PHOTO_PRIVACY_NOTE}</p>
+
+        <p className="flex items-start justify-center gap-2 px-2 text-center text-[12px] leading-relaxed text-[var(--ip-muted)]"><ShieldCheck size={14} className="mt-0.5 shrink-0" />{PHOTO_PRIVACY_NOTE}</p>
+
       </form>
     </div>
-  )
+  );
 }
 
 function PracticePage({ completed, onComplete }: { completed: string[]; onComplete: (id: string) => void }) {
@@ -383,16 +345,25 @@ function SettingsPage({ profile, setProfile, completed, clearProgress, notify }:
   return <div className="max-w-3xl"><PageHeading eyebrow="Settings" title="Make it yours." description="A few thoughtful choices help IrishPal meet your family where you are." />{saved && <div className="mb-5 flex items-center gap-2 rounded-xl border border-[#b9d5bb] bg-[#e6f1e4] px-4 py-3 text-sm font-semibold text-[#44765f] rise-in"><CheckCircle2 size={17} /> Settings saved for next time.</div>}<div className="space-y-5"><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e8f0e4] text-[#568077]"><GraduationCap size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Your child’s learning path</h2><p className="mt-1 text-sm text-[#758780]">We’ll use this to suggest the right starting points.</p></div></div><label className="mt-7 block text-xs font-bold uppercase tracking-[.13em] text-[#6c837b]" htmlFor="child-name">Child’s first name</label><input id="child-name" value={profile.firstName} onChange={(event) => update({ firstName: event.target.value })} data-testid="input-child-name" className="mt-2 h-11 w-full rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] px-3 text-sm text-[#173f43] outline-none focus:ring-2 focus:ring-[#e9b94f] sm:max-w-sm" /><label className="mt-5 block text-xs font-bold uppercase tracking-[.13em] text-[#6c837b]" htmlFor="child-level">Class level</label><div className="relative mt-2 sm:max-w-sm"><select id="child-level" value={profile.level} onChange={(event) => update({ level: event.target.value as Level })} data-testid="select-child-level" className="h-11 w-full appearance-none rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] px-3 pr-9 text-sm font-semibold text-[#315e5d] outline-none focus:ring-2 focus:ring-[#e9b94f]">{levels.map((level) => <option key={level} value={level}>{LEVEL_ENGLISH[level]}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#80928a]" /></div><p className="mt-2 text-xs text-[#758780]" data-testid="text-settings-level-irish">In school this is called <span className="font-display text-sm text-[#173f43]"><IrishText text={profile.level} testId="settings-level" /></span>.</p></section><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f1dfbf] text-[#a46b31]"><Type size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Phonetic spelling</h2><p className="mt-1 text-sm text-[#758780]">Show phonetic spelling (how it sounds) alongside Irish phrases.</p></div></div><button type="button" onClick={() => update({ phoneticsEnabled: !profile.phoneticsEnabled })} data-testid="button-toggle-phonetics" className="mt-6 flex w-full items-center justify-between rounded-xl border border-[#dfd3c1] bg-[#f6f0e5] p-4 text-left sm:max-w-lg"><span><span className="block text-sm font-bold text-[#315e5d]">Show phonetics</span><span className="mt-1 block text-xs text-[#82918a]">{profile.phoneticsEnabled ? 'On — see how words sound' : 'Off — hide phonetic hints'}</span></span><span className={`relative h-6 w-11 rounded-full transition ${profile.phoneticsEnabled ? 'bg-[#5c9271]' : 'bg-[#c8c6b9]'}`}><span className={`absolute top-1 h-4 w-4 rounded-full bg-[#fbf8f1] transition-transform ${profile.phoneticsEnabled ? 'translate-x-6' : 'translate-x-1'}`} /></span></button></section><RegionSettingsNote /><section className="rounded-2xl border border-[#e7dccb] bg-[#fbf8f1] p-6 sm:p-8"><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f7e5dc] text-[#a66049]"><RotateCcw size={21} /></span><div><h2 className="font-display text-2xl text-[#173f43]">Local progress</h2><p className="mt-1 text-sm text-[#758780]">{completed.length} learning {completed.length === 1 ? 'item' : 'items'} completed on this device.</p></div></div><button type="button" onClick={() => { if (window.confirm('Clear your completed topics and practice?')) { clearProgress(); notify('Local progress cleared'); } }} data-testid="button-clear-progress" className="mt-6 rounded-xl border border-[#e4b7a6] px-4 py-3 text-sm font-bold text-[#a66049] hover:bg-[#fbeee8]">Clear local progress</button></section></div></div>;
 }
 
+/** Supporting sections are hidden for now. Flip to true to restore their routes. */
+const SHOW_SUPPORTING_SECTIONS = false;
+
+function RedirectHome() {
+  const [, setLocation] = useLocation();
+  useEffect(() => { setLocation('/', { replace: true }); }, [setLocation]);
+  return null;
+}
+
 function RouterView({ profile, setProfile, completed, onComplete, clearProgress, notify }: { profile: Profile; setProfile: (profile: Profile) => void; completed: string[]; onComplete: (id: string) => void; clearProgress: () => void; notify: (message: string) => void }) {
   return <Switch>
     <Route path="/"><HelpPage profile={profile} setProfile={setProfile} /></Route>
-    <Route path="/library/:id"><TopicDetailPage profile={profile} completed={completed} onComplete={onComplete} /></Route>
-    <Route path="/library"><LibraryPage profile={profile} completed={completed} onComplete={onComplete} /></Route>
     <Route path="/help"><HelpPage profile={profile} setProfile={setProfile} /></Route>
-    <Route path="/pronunciation"><PronunciationPage level={profile.level} /></Route>
-    <Route path="/practice"><PracticePage completed={completed} onComplete={onComplete} /></Route>
-    <Route path="/settings"><SettingsPage profile={profile} setProfile={setProfile} completed={completed} clearProgress={clearProgress} notify={notify} /></Route>
-    <Route component={NotFound} />
+    <Route path="/library/:id">{SHOW_SUPPORTING_SECTIONS ? <TopicDetailPage profile={profile} completed={completed} onComplete={onComplete} /> : <RedirectHome />}</Route>
+    <Route path="/library">{SHOW_SUPPORTING_SECTIONS ? <LibraryPage profile={profile} completed={completed} onComplete={onComplete} /> : <RedirectHome />}</Route>
+    <Route path="/pronunciation">{SHOW_SUPPORTING_SECTIONS ? <PronunciationPage level={profile.level} /> : <RedirectHome />}</Route>
+    <Route path="/practice">{SHOW_SUPPORTING_SECTIONS ? <PracticePage completed={completed} onComplete={onComplete} /> : <RedirectHome />}</Route>
+    <Route path="/settings">{SHOW_SUPPORTING_SECTIONS ? <SettingsPage profile={profile} setProfile={setProfile} completed={completed} clearProgress={clearProgress} notify={notify} /> : <RedirectHome />}</Route>
+    <Route component={SHOW_SUPPORTING_SECTIONS ? NotFound : RedirectHome} />
   </Switch>;
 }
 
@@ -418,7 +389,7 @@ function App() {
   const onComplete = (id: string) => { setCompleted((current) => { const next = current.includes(id) ? current : [...current, id]; try { window.localStorage.setItem('gaeilge-completed', JSON.stringify(next)); } catch { /* ignore */ } return next; }); };
   const clearProgress = () => { setCompleted([]); try { window.localStorage.removeItem('gaeilge-completed'); } catch { /* ignore */ } };
   const notify = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2200); };
-  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><PhraseAudioProvider><Shell profile={profile}><ErrorBoundary resetKey={location.pathname}><RouterView profile={profile} setProfile={setProfile} completed={completed} onComplete={onComplete} clearProgress={clearProgress} notify={notify} /></ErrorBoundary></Shell></PhraseAudioProvider></WouterRouter><Toaster />{notice && <div className="fixed bottom-24 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-xs font-bold text-[#fbf5ea] shadow-xl lg:bottom-6" data-testid="status-notice"><Check size={15} className="text-[#e9b94f]" />{notice}</div>}</TooltipProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><PhraseAudioProvider><Shell profile={profile}><ErrorBoundary resetKey={location.pathname}><RouterView profile={profile} setProfile={setProfile} completed={completed} onComplete={onComplete} clearProgress={clearProgress} notify={notify} /></ErrorBoundary></Shell></PhraseAudioProvider></WouterRouter><Toaster />{notice && <div className="fixed bottom-24 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-xs font-bold text-[#fbf5ea] shadow-xl" data-testid="status-notice"><Check size={15} className="text-[#e9b94f]" />{notice}</div>}</TooltipProvider></QueryClientProvider>;
 }
 
 export default App;
