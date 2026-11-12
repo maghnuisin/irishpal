@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { LookupIrishWordBody, LookupIrishWordResponse } from "@workspace/api-zod";
 import { ai } from "@workspace/integrations-gemini-ai";
+import { limited } from "../middlewares/ai-usage";
 
 const router: IRouter = Router();
 type Meaning = { word: string; english: string; note: string };
@@ -36,8 +37,8 @@ router.post("/irish/word", async (req, res): Promise<void> => {
     requests = 0;
   }
   if (active >= 3 || requests >= 60) {
-    res.setHeader("Retry-After", "15");
-    res.status(429).json({ error: "Word help is busy. Please wait a moment, then try again." });
+    limited(res, requests >= 60 ? (windowStart + 60_000 - Date.now()) / 1000 : 10,
+      "Word help is busy. Please wait a moment, then try again.");
     return;
   }
   active++;

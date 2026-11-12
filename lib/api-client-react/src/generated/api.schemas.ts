@@ -140,6 +140,8 @@ export interface HealthStatus {
 
 export interface ApiError {
   error: string;
+  /** @minimum 1 */
+  retryAfterSeconds?: number;
 }
 
 export type HomeworkAnalysisInputClassLevel = typeof HomeworkAnalysisInputClassLevel[keyof typeof HomeworkAnalysisInputClassLevel];
@@ -214,4 +216,9 @@ export interface HomeworkAnalysis {
      */
   irishSegments?: string[];
 }
+
+/**
+ * Temporary request or capacity limit. Retain the input and retry after the indicated delay. Limits are per server instance, not global.
+ */
+export type TemporarilyLimitedResponse = ApiError;
 

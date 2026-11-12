@@ -28,3 +28,4 @@ export * from './pronunciationInput';
 export * from './pronunciationInputDialect';
 export * from './pronunciationLesson';
 export * from './pronunciationLessonDialect';
+export * from './temporarilyLimitedResponse';

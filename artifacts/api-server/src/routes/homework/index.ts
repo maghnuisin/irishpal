@@ -4,8 +4,12 @@ import {
   AnalyseHomeworkResponse,
 } from "@workspace/api-zod";
 import { ai } from "@workspace/integrations-gemini-ai";
+import { limited, RequestBudget, WorkCapacity } from "../../middlewares/ai-usage";
+import { requestCancellation } from "../../lib/request-cancellation";
 
 const router: IRouter = Router();
+const capacity = new WorkCapacity(3);
+const starts = new RequestBudget(30, 60_000, 1);
 
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -105,7 +109,20 @@ MANDATORY inline language tagging: in every English prose field, enclose EACH Ir
     .filter(Boolean)
     .join("\n\n");
 
+  const release = capacity.acquire();
+  if (!release) {
+    limited(res, 10, "Homework help is busy. Please try again in 10 seconds.");
+    return;
+  }
+  const retryAfter = starts.take("instance");
+  if (retryAfter) {
+    release();
+    limited(res, retryAfter, "Homework help is busy. Please wait a moment and try again.");
+    return;
+  }
+  const cancellation = requestCancellation(req, res, 90_000);
   try {
+    cancellation.signal.throwIfAborted();
     const parts: Array<
       | { text: string }
       | { inlineData: { mimeType: string; data: string } }
@@ -124,8 +141,11 @@ MANDATORY inline language tagging: in every English prose field, enclose EACH Ir
         systemInstruction,
         responseMimeType: "application/json",
         maxOutputTokens: 8192,
+        abortSignal: cancellation.signal,
+        httpOptions: { timeout: 90_000 },
       },
     });
+    cancellation.signal.throwIfAborted();
 
     if (!response.text) {
       throw new Error("Gemini returned an empty response");
@@ -144,15 +164,21 @@ MANDATORY inline language tagging: in every English prose field, enclose EACH Ir
       return;
     }
 
+    res.setHeader("Cache-Control", "no-store");
     res.json(result.data);
   } catch (error) {
+    if (req.aborted || res.destroyed) return;
     req.log.error(
-      { err: error instanceof Error ? error.message : "Unknown error" },
+      { failureType: error instanceof Error ? error.name : "Unknown" },
       "Homework analysis failed",
     );
     res.status(502).json({
       error: "We could not analyse this homework just now. Please try again.",
     });
+  } finally {
+    cancellation.dispose();
+    // Hold capacity until the provider actually settles, even on disconnect.
+    release();
   }
 });
 

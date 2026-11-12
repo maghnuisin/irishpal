@@ -1,0 +1,277 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter, once } from 'node:events';
+import { createServer } from 'node:http';
+import { build } from 'esbuild';
+import { RequestBudget, WorkCapacity, clientKey } from '../src/middlewares/ai-usage.ts';
+import { requestCancellation } from '../src/lib/request-cancellation.ts';
+
+test('budgets isolate clients, reset after expiry, and stay bounded without evicting live quotas', () => {
+  const budget = new RequestBudget(2, 60000, 2);
+  assert.equal(budget.take('a', 0), 0);
+  assert.equal(budget.take('a', 1), 0);
+  assert.equal(budget.take('a', 1100), 59);
+  assert.equal(budget.take('b', 1100), 0);
+  assert.equal(budget.take('c', 1100), 60);
+  assert.equal(budget.take('a', 1100), 59);
+  assert.equal(budget.take('c', 62000), 0);
+  assert.equal(budget.take('a', 62000), 0);
+});
+
+test('IPv6 privacy rotation and IPv4-mapped forms cannot select new buckets', () => {
+  assert.equal(clientKey('::ffff:192.0.2.1'), clientKey('192.0.2.1'));
+  assert.equal(clientKey('2001:db8:abcd:1:ffff::1'), clientKey('2001:0db8:abcd:0001::2'));
+  assert.notEqual(clientKey('2001:db8:abcd:1::1'), clientKey('2001:db8:abcd:2::1'));
+});
+
+test('capacity release is idempotent and cancellation cleans up listeners', async () => {
+  const capacity = new WorkCapacity(1);
+  const release = capacity.acquire();
+  assert.equal(capacity.acquire(), undefined);
+  release(); release();
+  const next = capacity.acquire();
+  assert.ok(next);
+  assert.equal(capacity.acquire(), undefined);
+  next();
+  const req = new EventEmitter();
+  const res = new EventEmitter();
+  const cancelled = requestCancellation(req, res, 100);
+  res.emit('close');
+  assert.ok(cancelled.signal.aborted);
+  cancelled.dispose();
+  assert.equal(req.listenerCount('aborted'), 0);
+  assert.equal(res.listenerCount('close'), 0);
+  const timed = requestCancellation(req, res, 5);
+  await new Promise((resolve) => setTimeout(resolve, 15));
+  assert.ok(timed.signal.aborted);
+  timed.dispose();
+});
+
+// Bundle the actual app/routes and shared audio implementation. Only providers
+// and log transport are replaced; no real text, images, credentials or paid calls.
+const result = await build({
+  entryPoints: ['src/app.ts'], absWorkingDir: new URL('..', import.meta.url).pathname,
+  bundle: true, platform: 'node', format: 'esm', write: false,
+  external: ['express', 'cors'],
+  plugins: [{
+    name: 'test-providers',
+    setup(builder) {
+      builder.onResolve({ filter: /^(@workspace\/integrations-gemini-ai|@workspace\/integrations-openai-ai-server\/batch|pino-http)$|elevenlabs-speech$|\/logger$/ }, (args) =>
+        ({ path: args.path, namespace: 'test' }));
+      builder.onLoad({ filter: /.*/, namespace: 'test' }, ({ path }) => ({
+        contents: path === '@workspace/integrations-gemini-ai'
+          ? 'export const ai = {models: {generateContent: (...args) => globalThis.__usageTest.ai(...args)}};'
+          : path.endsWith('/batch')
+          ? 'export const batchProcess = (items, fn) => Promise.all(items.map(fn));'
+          : path.endsWith('elevenlabs-speech')
+          ? `export class ElevenLabsSpeechError extends Error {}
+             export const speechText = () => "test";
+             export const generateElevenLabsPhrase = (...args) => globalThis.__usageTest.speech(...args);
+             export const generateElevenLabsSpeech = (...args) => globalThis.__usageTest.speech(...args);`
+          : path === 'pino-http'
+          ? `export default () => (req, res, next) => {
+               req.log = {warn: (...args) => globalThis.__usageTest.logs.push(args), error: (...args) => globalThis.__usageTest.logs.push(args)};
+               next();
+             };`
+          : 'export const logger = {};',
+      }));
+    },
+  }],
+});
+let sequence = 0;
+const analysis = {
+  title: 'Homework', subject: 'Irish', taskSummary: 'Read it', childGoal: 'Read',
+  parentExplanation: 'Ask them to read', detectedHomeworkText: 'cat',
+  phrases: [], guidedSteps: [], checkUnderstanding: [],
+  answerCheck: { label: 'Check', content: 'cat' }, safetyNote: 'Guide them',
+};
+const input = { classLevel: 'Rang 1', homeworkText: 'cat' };
+const phrase = { dialect: 'dublin-leinster', text: 'Dia duit' };
+const tick = () => new Promise((resolve) => setTimeout(resolve, 15));
+async function until(predicate) {
+  for (let i = 0; i < 150; i++) {
+    if (predicate()) return;
+    await tick();
+  }
+  assert.fail('Condition did not settle');
+}
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((a, b) => { resolve = a; reject = b; });
+  return { promise, resolve, reject };
+}
+async function serve(run, trusted = '') {
+  const previous = process.env.TRUSTED_PROXY_CIDRS;
+  process.env.TRUSTED_PROXY_CIDRS = trusted;
+  globalThis.__usageTest = {
+    logs: [], ai: async () => ({ text: JSON.stringify(analysis) }),
+    speech: async () => ({ audioBase64: 'dGVzdA==', bytes: 4 }),
+  };
+  const code = result.outputFiles[0].text;
+  // External packages resolve relative to this test module rather than a data URL.
+  const bundled = code.replace(/from "express"/g, `from ${JSON.stringify(import.meta.resolve('express'))}`)
+    .replace(/from "cors"/g, `from ${JSON.stringify(import.meta.resolve('cors'))}`);
+  const { default: app } = await import(`data:text/javascript;base64,${Buffer.from(bundled).toString('base64')}#${sequence++}`);
+  const server = createServer(app);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}/api`;
+  const post = (path, body = input, options = {}) => fetch(base + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...options.headers },
+    body: JSON.stringify(body), signal: options.signal,
+  });
+  try { await run({ app, post, base, state: globalThis.__usageTest }); }
+  finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+    if (previous === undefined) delete process.env.TRUSTED_PROXY_CIDRS;
+    else process.env.TRUSTED_PROXY_CIDRS = previous;
+  }
+}
+
+test('actual AI routes', async (t) => {
+  await t.test('ordinary text/photo and mobile requests succeed; invalid input and body limits remain', () => serve(async ({ post, base, state }) => {
+    let calls = 0;
+    state.ai = async () => { calls++; return { text: JSON.stringify(analysis) }; };
+    assert.equal((await post('/homework/analyse')).status, 200);
+    assert.equal((await post('/homework/analyse', { classLevel: 'Rang 1', imageDataUrl: 'data:image/jpeg;base64,dGVzdA==' },
+      { headers: { 'User-Agent': 'Mobile Safari' } })).status, 200);
+    assert.equal((await post('/homework/analyse', { classLevel: 'Rang 1' })).status, 400);
+    assert.equal((await post('/homework/analyse', { ...input, imageDataUrl: 'data:image/gif;base64,dGVzdA==' })).status, 400);
+    assert.equal((await post('/homework/analyse', { ...input, imageDataUrl: 'data:image/jpeg;base64,' + Buffer.alloc(8 * 1024 * 1024 + 1).toString('base64') })).status, 400);
+    assert.equal(calls, 2);
+    const malformed = await fetch(base + '/homework/analyse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"privateWorksheet":secret-photo' });
+    assert.equal(malformed.status, 400);
+    assert.doesNotMatch(JSON.stringify(state.logs), /secret-photo|privateWorksheet/);
+  }));
+  await t.test('forged headers and case/trailing slash variants cannot bypass homework budget', () => serve(async ({ post, base }) => {
+    for (let i = 0; i < 6; i++) {
+      assert.equal((await post('/homework/analyse', input, { headers: { 'X-Forwarded-For': `198.51.100.${i}` } })).status, 200);
+    }
+    const response = await post('/HOMEWORK/ANALYSE/', input, { headers: { 'X-Forwarded-For': '203.0.113.10' } });
+    assert.equal(response.status, 429);
+    assert.ok(Number(response.headers.get('Retry-After')) > 0);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    assert.equal((await response.json()).retryAfterSeconds, Number(response.headers.get('Retry-After')));
+    assert.equal((await fetch(base + '/healthz')).status, 200);
+    assert.equal((await fetch(base + '/homework/analyse', { method: 'OPTIONS' })).status, 204);
+  }));
+  await t.test('verified proxy configuration uses distinct client buckets', () => serve(async ({ post }) => {
+    for (let i = 0; i < 6; i++) assert.equal((await post('/homework/analyse', input, { headers: { 'X-Forwarded-For': '198.51.100.1' } })).status, 200);
+    assert.equal((await post('/homework/analyse', input, { headers: { 'X-Forwarded-For': '198.51.100.1' } })).status, 429);
+    assert.equal((await post('/homework/analyse', input, { headers: { 'X-Forwarded-For': '203.0.113.99, 198.51.100.1' } })).status, 429);
+    assert.equal((await post('/homework/analyse', input, { headers: { 'X-Forwarded-For': '198.51.100.2' } })).status, 200);
+  }, '127.0.0.1/32'));
+  await t.test('homework instance start budget applies across distinct clients', () => serve(async ({ post }) => {
+    for (let i = 0; i < 30; i++) {
+      assert.equal((await post('/homework/analyse', input, { headers: { 'X-Forwarded-For': `198.51.100.${i + 1}` } })).status, 200);
+    }
+    const limited = await post('/homework/analyse', input, { headers: { 'X-Forwarded-For': '203.0.113.1' } });
+    assert.equal(limited.status, 429);
+    assert.ok(Number(limited.headers.get('Retry-After')) > 0);
+  }, '127.0.0.1/32'));
+  await t.test('analysis caps provider work and releases slots on validation/provider errors', () => serve(async ({ post, state }) => {
+    const work = [];
+    state.ai = async () => { const entry = deferred(); work.push(entry); return entry.promise; };
+    const pending = [post('/homework/analyse'), post('/homework/analyse'), post('/homework/analyse')];
+    await until(() => work.length === 3);
+    const busy = await post('/homework/analyse');
+    assert.equal(busy.status, 429);
+    assert.equal(work.length, 3);
+    work[0].reject(new Error('privateWorksheet-and-secret'));
+    work[1].resolve({ text: '{}' });
+    work[2].resolve({ text: JSON.stringify(analysis) });
+    assert.deepEqual((await Promise.all(pending)).map((r) => r.status), [502, 502, 200]);
+    state.ai = async () => ({ text: JSON.stringify(analysis) });
+    assert.equal((await post('/homework/analyse')).status, 200);
+    assert.doesNotMatch(JSON.stringify(state.logs), /privateWorksheet-and-secret/);
+  }));
+  await t.test('disconnect aborts analysis but capacity stays held until underlying provider settles', () => serve(async ({ post, state }) => {
+    const work = [];
+    state.ai = async (request) => { const entry = deferred(); work.push({ ...entry, signal: request.config.abortSignal }); return entry.promise; };
+    const controllers = [new AbortController(), new AbortController(), new AbortController()];
+    const pending = controllers.map((controller) => post('/homework/analyse', input, { signal: controller.signal }).catch(() => null));
+    await until(() => work.length === 3);
+    controllers.forEach((controller) => controller.abort());
+    await Promise.all(pending);
+    await until(() => work.every((entry) => entry.signal.aborted));
+    assert.equal((await post('/homework/analyse')).status, 429);
+    work.forEach((entry) => entry.reject(new Error('aborted')));
+    await tick();
+    state.ai = async () => ({ text: JSON.stringify(analysis) });
+    assert.equal((await post('/homework/analyse')).status, 200);
+  }));
+  await t.test('timed-out analysis aborts the provider and releases capacity', async (context) => {
+    await serve(async ({ post, state }) => {
+      const entered = deferred();
+      let started = 0;
+      const signals = [];
+      context.mock.timers.enable({ apis: ['setTimeout'] });
+      state.ai = async ({ config }) => {
+        signals.push(config.abortSignal);
+        started++;
+        if (started === 3) entered.resolve();
+        return new Promise((_resolve, reject) => config.abortSignal.addEventListener('abort', () => reject(config.abortSignal.reason), { once: true }));
+      };
+      try {
+        const pending = [post('/homework/analyse'), post('/homework/analyse'), post('/homework/analyse')];
+        await entered.promise;
+        context.mock.timers.tick(90_001);
+        const responses = await Promise.all(pending);
+        assert.deepEqual(responses.map((response) => response.status), [502, 502, 502]);
+        assert.ok(signals.every((signal) => signal.aborted));
+      } finally {
+        context.mock.timers.reset();
+      }
+      state.ai = async () => ({ text: JSON.stringify(analysis) });
+      assert.equal((await post('/homework/analyse')).status, 200);
+    });
+  });
+  await t.test('audio cancellation preserves another waiter and releases the route slot', () => serve(async ({ post, state }) => {
+    let calls = 0, sharedSignal;
+    const clip = deferred();
+    state.ai = async () => ({ text: '{"suitable":true}' });
+    state.speech = async (_text, signal) => { calls++; sharedSignal = signal; return clip.promise; };
+    const controller = new AbortController();
+    const first = post('/pronunciation/phrase', phrase, { signal: controller.signal }).catch(() => null);
+    await until(() => calls === 1);
+    const second = post('/pronunciation/phrase', phrase);
+    await tick();
+    controller.abort();
+    await first;
+    await tick();
+    assert.equal(sharedSignal.aborted, false);
+    clip.resolve({ audioBase64: 'dGVzdA==', bytes: 4 });
+    assert.equal((await second).status, 200);
+    assert.equal(calls, 1);
+    for (let i = 0; i < 28; i++) assert.equal((await post('/pronunciation/phrase', phrase)).status, 200);
+    const limited = await post('/pronunciation/lesson', { word: 'cat', dialect: 'dublin-leinster', classLevel: 'Rang 1' });
+    assert.equal(limited.status, 429);
+    assert.ok(Number(limited.headers.get('Retry-After')) > 0);
+  }));
+  await t.test('all audio waiters disconnect: shared provider aborts and next request can regenerate', () => serve(async ({ post, state }) => {
+    let signal;
+    state.ai = async () => ({ text: '{"suitable":true}' });
+    state.speech = async (_text, incoming) => {
+      signal = incoming;
+      return new Promise((_resolve, reject) => incoming.addEventListener('abort', () => reject(new Error('aborted')), { once: true }));
+    };
+    const controller = new AbortController();
+    const pending = post('/pronunciation/phrase', phrase, { signal: controller.signal }).catch(() => null);
+    await until(() => signal);
+    controller.abort();
+    await pending;
+    await until(() => signal.aborted);
+    state.speech = async () => ({ audioBase64: 'dGVzdA==', bytes: 4 });
+    assert.equal((await post('/pronunciation/phrase', phrase)).status, 200);
+    state.speech = async () => { throw new Error('provider failed'); };
+    assert.equal((await post('/pronunciation/phrase', { ...phrase, text: 'Slán' })).status, 502);
+    state.speech = async () => ({ audioBase64: 'dGVzdA==', bytes: 4 });
+    assert.equal((await post('/pronunciation/phrase', { ...phrase, text: 'Slán' })).status, 200);
+  }));
+  await t.test('oversized JSON is rejected without leaking its content', () => serve(async ({ post, state }) => {
+    const response = await post('/homework/analyse', { ...input, homeworkText: 'privateWorksheet' + 'a'.repeat(12 * 1024 * 1024) });
+    assert.equal(response.status, 413);
+    assert.doesNotMatch(JSON.stringify(state.logs), /privateWorksheet/);
+  }));
+});

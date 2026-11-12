@@ -3,3 +3,4 @@
 - [Homework photo workflow](homework-photo-workflow.md) — direct camera capture reduces parent steps; gallery upload must not be a required intermediate step.
 - [Parent-facing branding](parent-facing-branding.md) — Irish spelling in the name may intimidate parents seeking help; prioritize approachable English naming.
 - [Irish word help](irish-word-help.md) — every displayed Irish word should offer an English meaning and optional word audio.
+- [Public parent access](public-parent-access.md) — abuse controls must preserve account-free homework/audio access and legitimate mobile use.

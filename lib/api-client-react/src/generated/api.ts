@@ -30,7 +30,8 @@ import type {
   PronunciationAudio,
   PronunciationAudioInput,
   PronunciationInput,
-  PronunciationLesson
+  PronunciationLesson,
+  TemporarilyLimitedResponse
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -102,7 +103,7 @@ return customFetch<IrishWordMeaning>(getLookupIrishWordUrl(),
 
 export const getLookupIrishWordMutationKey = () => ['lookupIrishWord'] as const;
 
-export const getLookupIrishWordMutationOptions = <TError = ErrorType<void>,
+export const getLookupIrishWordMutationOptions = <TError = ErrorType<void | TemporarilyLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupIrishWord>>, TError,LookupIrishWordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof lookupIrishWord>>, TError,LookupIrishWordMutationVariables, TContext> => {
 
@@ -131,13 +132,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type LookupIrishWordMutationResult = NonNullable<Awaited<ReturnType<typeof lookupIrishWord>>>
     export type LookupIrishWordMutationBody = BodyType<IrishWordInput>
-    export type LookupIrishWordMutationError = ErrorType<void>
+    export type LookupIrishWordMutationError = ErrorType<void | TemporarilyLimitedResponse>
     export type LookupIrishWordMutationVariables = {data: BodyType<IrishWordInput>}
 
     /**
  * @summary Explain one Irish word in its original sentence
  */
-export const useLookupIrishWord = <TError = ErrorType<void>,
+export const useLookupIrishWord = <TError = ErrorType<void | TemporarilyLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupIrishWord>>, TError,LookupIrishWordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof lookupIrishWord>>,
@@ -190,7 +191,7 @@ return customFetch<PronunciationAudio>(getGeneratePhraseAudioUrl(),
 
 export const getGeneratePhraseAudioMutationKey = () => ['generatePhraseAudio'] as const;
 
-export const getGeneratePhraseAudioMutationOptions = <TError = ErrorType<void>,
+export const getGeneratePhraseAudioMutationOptions = <TError = ErrorType<void | TemporarilyLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePhraseAudio>>, TError,GeneratePhraseAudioMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof generatePhraseAudio>>, TError,GeneratePhraseAudioMutationVariables, TContext> => {
 
@@ -219,13 +220,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type GeneratePhraseAudioMutationResult = NonNullable<Awaited<ReturnType<typeof generatePhraseAudio>>>
     export type GeneratePhraseAudioMutationBody = BodyType<PhraseAudioInput>
-    export type GeneratePhraseAudioMutationError = ErrorType<void>
+    export type GeneratePhraseAudioMutationError = ErrorType<void | TemporarilyLimitedResponse>
     export type GeneratePhraseAudioMutationVariables = {data: BodyType<PhraseAudioInput>}
 
     /**
  * @summary Hear a complete Irish phrase using experimental ElevenLabs speech
  */
-export const useGeneratePhraseAudio = <TError = ErrorType<void>,
+export const useGeneratePhraseAudio = <TError = ErrorType<void | TemporarilyLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePhraseAudio>>, TError,GeneratePhraseAudioMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof generatePhraseAudio>>,
@@ -278,7 +279,7 @@ return customFetch<PronunciationLesson>(getPreparePronunciationUrl(),
 
 export const getPreparePronunciationMutationKey = () => ['preparePronunciation'] as const;
 
-export const getPreparePronunciationMutationOptions = <TError = ErrorType<void>,
+export const getPreparePronunciationMutationOptions = <TError = ErrorType<void | TemporarilyLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preparePronunciation>>, TError,PreparePronunciationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof preparePronunciation>>, TError,PreparePronunciationMutationVariables, TContext> => {
 
@@ -307,13 +308,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type PreparePronunciationMutationResult = NonNullable<Awaited<ReturnType<typeof preparePronunciation>>>
     export type PreparePronunciationMutationBody = BodyType<PronunciationInput>
-    export type PreparePronunciationMutationError = ErrorType<void>
+    export type PreparePronunciationMutationError = ErrorType<void | TemporarilyLimitedResponse>
     export type PreparePronunciationMutationVariables = {data: BodyType<PronunciationInput>}
 
     /**
  * @summary Prepare a sound-to-word Irish pronunciation lesson
  */
-export const usePreparePronunciation = <TError = ErrorType<void>,
+export const usePreparePronunciation = <TError = ErrorType<void | TemporarilyLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preparePronunciation>>, TError,PreparePronunciationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof preparePronunciation>>,
@@ -366,7 +367,7 @@ return customFetch<PronunciationAudio>(getGeneratePronunciationAudioUrl(),
 
 export const getGeneratePronunciationAudioMutationKey = () => ['generatePronunciationAudio'] as const;
 
-export const getGeneratePronunciationAudioMutationOptions = <TError = ErrorType<void>,
+export const getGeneratePronunciationAudioMutationOptions = <TError = ErrorType<void | TemporarilyLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePronunciationAudio>>, TError,GeneratePronunciationAudioMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof generatePronunciationAudio>>, TError,GeneratePronunciationAudioMutationVariables, TContext> => {
 
@@ -395,13 +396,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type GeneratePronunciationAudioMutationResult = NonNullable<Awaited<ReturnType<typeof generatePronunciationAudio>>>
     export type GeneratePronunciationAudioMutationBody = BodyType<PronunciationAudioInput>
-    export type GeneratePronunciationAudioMutationError = ErrorType<void>
+    export type GeneratePronunciationAudioMutationError = ErrorType<void | TemporarilyLimitedResponse>
     export type GeneratePronunciationAudioMutationVariables = {data: BodyType<PronunciationAudioInput>}
 
     /**
  * @summary Generate or replay a short pronunciation clip
  */
-export const useGeneratePronunciationAudio = <TError = ErrorType<void>,
+export const useGeneratePronunciationAudio = <TError = ErrorType<void | TemporarilyLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePronunciationAudio>>, TError,GeneratePronunciationAudioMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof generatePronunciationAudio>>,
@@ -533,7 +534,7 @@ return customFetch<HomeworkAnalysis>(getAnalyseHomeworkUrl(),
 
 export const getAnalyseHomeworkMutationKey = () => ['analyseHomework'] as const;
 
-export const getAnalyseHomeworkMutationOptions = <TError = ErrorType<ApiError>,
+export const getAnalyseHomeworkMutationOptions = <TError = ErrorType<ApiError | TemporarilyLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyseHomework>>, TError,AnalyseHomeworkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof analyseHomework>>, TError,AnalyseHomeworkMutationVariables, TContext> => {
 
@@ -562,13 +563,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AnalyseHomeworkMutationResult = NonNullable<Awaited<ReturnType<typeof analyseHomework>>>
     export type AnalyseHomeworkMutationBody = BodyType<HomeworkAnalysisInput>
-    export type AnalyseHomeworkMutationError = ErrorType<ApiError>
+    export type AnalyseHomeworkMutationError = ErrorType<ApiError | TemporarilyLimitedResponse>
     export type AnalyseHomeworkMutationVariables = {data: BodyType<HomeworkAnalysisInput>}
 
     /**
  * @summary Analyse a homework task
  */
-export const useAnalyseHomework = <TError = ErrorType<ApiError>,
+export const useAnalyseHomework = <TError = ErrorType<ApiError | TemporarilyLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyseHomework>>, TError,AnalyseHomeworkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof analyseHomework>>,

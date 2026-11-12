@@ -8,4 +8,6 @@
 
 export interface ApiError {
   error: string;
+  /** @minimum 1 */
+  retryAfterSeconds?: number;
 }

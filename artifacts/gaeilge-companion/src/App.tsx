@@ -19,6 +19,8 @@ import { IrishText, IrishWordHint, LEVEL_ENGLISH, MixedIrishText } from '@/compo
 import { RegionSettingsNote } from '@/components/pronunciation/region-selector';
 import { useAnalyseHomework, type HomeworkAnalysis, type HomeworkAnalysisInputClassLevel } from '@workspace/api-client-react';
 
+import { homeworkErrorMessage, homeworkRetrySeconds } from '@/lib/homework-retry';
+
 type Level = 'Naíonáin Bheaga' | 'Naíonáin Mhóra' | 'Rang 1' | 'Rang 2' | 'Rang 3' | 'Rang 4' | 'Rang 5' | 'Rang 6';
 type Category = 'Tús maith' | 'An scoil' | 'Mé féin' | 'An aimsir' | 'Ag tógáil abairtí';
 type Topic = {
@@ -235,9 +237,29 @@ function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (prof
   const [imageName, setImageName] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
   const [extrasOpen, setExtrasOpen] = useState(false);
+  const [retryUntil, setRetryUntil] = useState(0);
+  const [retrySeconds, setRetrySeconds] = useState(0);
 
-  const analyseMutation = useAnalyseHomework();
-  const canSubmit = !photoBusy && (!!homeworkText.trim() || !!imageDataUrl);
+  const analyseMutation = useAnalyseHomework({
+    mutation: {
+      retry: false,
+      onError(error) {
+        const seconds = homeworkRetrySeconds(error) ?? 0;
+        setRetrySeconds(seconds);
+        setRetryUntil(seconds ? Date.now() + seconds * 1000 : 0);
+      },
+    },
+  });
+  useEffect(() => {
+    if (!retryUntil) return;
+    const timer = window.setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((retryUntil - Date.now()) / 1000));
+      setRetrySeconds(seconds);
+      if (!seconds) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [retryUntil]);
+  const canSubmit = !photoBusy && !analyseMutation.isPending && retrySeconds === 0 && (!!homeworkText.trim() || !!imageDataUrl);
 
   const removeImage = () => { setImageDataUrl(''); setImageName(''); };
 
@@ -257,6 +279,8 @@ function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (prof
   const startOver = () => {
     setHomeworkText(''); setParentContext(''); setImageDataUrl(''); setImageName('');
     setPhotoBusy(false); setExtrasOpen(false);
+    setRetryUntil(0);
+    setRetrySeconds(0);
     analyseMutation.reset();
     window.scrollTo({ top: 0 });
   };
@@ -267,7 +291,7 @@ function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (prof
   }
 
   const textFilled = !!homeworkText.trim() || !!parentContext.trim();
-  const hint = photoBusy ? 'Preparing your photo…' : canSubmit ? `Explained for ${LEVEL_ENGLISH[profile.level]}` : 'Add a photo of the page to continue';
+  const hint = retrySeconds > 0 ? `You can retry in ${retrySeconds} seconds — no need to upload again.` : photoBusy ? 'Preparing your photo…' : canSubmit ? `Explained for ${LEVEL_ENGLISH[profile.level]}` : 'Add a photo of the page to continue';
 
   return (
     <div className="mx-auto max-w-xl pb-32">
@@ -279,7 +303,7 @@ function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (prof
       <form id="homework-form" onSubmit={handleSubmit} className="space-y-3 ip-fade ip-fade-2">
         {analyseMutation.isError && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--ip-error-soft)] p-4 text-[14px] text-[var(--ip-error)]" data-testid="status-analyse-error">
-            <span className="flex-1">We couldn’t read that one. Try again, or retake the photo in better light.</span>
+            <span className="flex-1">{homeworkErrorMessage(analyseMutation.error, retrySeconds)}</span>
             <button type="submit" disabled={!canSubmit} className="ip-ghost-btn !text-[var(--ip-error)]" data-testid="button-retry-analyse"><RotateCcw size={15} /> Try again</button>
           </div>
         )}

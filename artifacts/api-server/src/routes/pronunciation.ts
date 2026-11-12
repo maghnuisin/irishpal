@@ -1,23 +1,23 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { PreparePronunciationBody, GeneratePronunciationAudioBody, GeneratePhraseAudioBody } from "@workspace/api-zod";
 import { prepareLesson, generateClip, generatePhraseClip, PronunciationError } from "../lib/pronunciation";
+import { limited, RequestBudget } from "../middlewares/ai-usage";
 
 const router: IRouter = Router();
 let active = 0;
-let windowStarted = Date.now();
-let windowRequests = 0;
+const starts = new RequestBudget(60, 60_000, 1);
 
 async function withLimit(req: Request, res: Response, run: (signal: AbortSignal) => Promise<unknown>): Promise<void> {
-  if (Date.now() - windowStarted >= 60000) {
-    windowStarted = Date.now();
-    windowRequests = 0;
+  if (active >= 3) {
+    limited(res, 10, "The voice coach is busy. Please wait a moment and try again.");
+    return;
   }
-  if (active >= 3 || windowRequests >= 60) {
-    res.status(429).json({ error: "The voice coach is busy. Please wait a moment and try again." });
+  const retryAfter = starts.take("instance");
+  if (retryAfter) {
+    limited(res, retryAfter, "The voice coach is busy. Please wait a moment and try again.");
     return;
   }
   active++;
-  windowRequests++;
   const controller = new AbortController();
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(100000)]);
   const disconnect = () => { if (!res.writableEnded) controller.abort(); };
@@ -36,7 +36,8 @@ async function withLimit(req: Request, res: Response, run: (signal: AbortSignal)
   } catch (err) {
     if (controller.signal.aborted) return;
     if (err instanceof PronunciationError) {
-      res.status(err.status).json({ error: err.message });
+      if (err.status === 429) limited(res, 60, err.message);
+      else res.status(err.status).json({ error: err.message });
     } else {
       // Do not log child homework or provider response bodies.
       req.log.error({ failureType: err instanceof Error ? err.name : "Unknown" }, "Pronunciation service failed");
