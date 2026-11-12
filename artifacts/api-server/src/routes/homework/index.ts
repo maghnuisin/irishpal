@@ -6,6 +6,7 @@ import {
 import { ai } from "@workspace/integrations-gemini-ai";
 import { limited, RequestBudget, WorkCapacity } from "../../middlewares/ai-usage";
 import { requestCancellation } from "../../lib/request-cancellation";
+import type { ThinkingLevel } from "@google/genai";
 
 const router: IRouter = Router();
 const capacity = new WorkCapacity(3);
@@ -91,11 +92,12 @@ Return JSON only with exactly these fields:
   "checkUnderstanding": ["2 to 4 short questions the parent can ask"],
   "answerCheck": { "label": "what this check contains", "content": "a concise private reference answer or worked check for the parent; explain uncertainty rather than inventing" },
   "safetyNote": "one sentence reminding the parent how to use the answer check without taking over",
-  "irishSegments": ["exact contiguous Irish-language passages copied from every other text field above, including the transcription, steps, questions and private answer check"]
+  "irishSegments": ["exact Irish-language passages from the untagged detectedHomeworkText only"]
 }
 
-Provide 2-6 phrases and 3-6 guided steps when the source supports them. For maths, translate the Irish instruction and explain the age-appropriate method before giving the private answer check. For writing or open-ended work, give an example pattern rather than a complete submission. Never claim unreadable image text is certain. Do not include markdown.
-The interface makes each word in irishSegments tappable. Include EVERY Irish passage wherever it occurs in the response, including short words or quoted examples in mostly-English fields. Copy each passage exactly, preserving case, spaces and fadas; prefer the whole Irish sentence rather than separate words. Do not include English-only passages, phonetic respellings, or [unclear]. A word such as "is", "an" or "a" is Irish only when used as Irish, not when part of an English sentence. Keep each passage under 4000 characters and use at most 180 passages. These annotations are not translations and must never add to or reveal the answer check elsewhere.
+Be concise and immediately useful: normally 3 short guided steps, 2-3 essential phrases and 2 understanding checks. Add more only when the actual homework needs them. Keep each parent prompt, child action and hint to one brief sentence. Avoid repeating the same explanation across fields. Do not omit relevant source instructions or necessary maths working to meet a length target.
+For maths, translate the Irish instruction and explain the age-appropriate method before giving the private answer check. For writing or open-ended work, give an example pattern rather than a complete submission. Never claim unreadable image text is certain. Do not include markdown.
+The interface makes full Irish phrases tappable. irishSegments need only identify Irish passages in detectedHomeworkText, because all other fields use inline tags or are already entirely Irish. Do not duplicate tagged passages in irishSegments. Copy transcription passages exactly, preserving case, spaces and fadas; prefer whole Irish sentences, not separate words. Do not include English-only passages, phonetic respellings, or [unclear]. A word such as "is", "an" or "a" is Irish only when used as Irish, not in an English sentence. Each segment must be under 4000 characters, at most 180 segments. Never add to or reveal the private answer check elsewhere.
 In mostly-English prose, put Irish examples in quotation marks so parents can distinguish the languages, especially when an isolated Irish word is also an English word (such as "a", "is" or "an"). Do not add quotation marks to the actual transcription or change the source's spelling.
 MANDATORY inline language tagging: in every English prose field, enclose EACH Irish passage directly in [[ga:...]] so the interface can make every word clickable even when irishSegments is incomplete. This applies to title, taskSummary, childGoal, parentExplanation, every guidedSteps field, checkUnderstanding, answerCheck.label, answerCheck.content, safetyNote and any Irish example inside phrases.english. For example parentSays: "Read '[[ga:Tá an cat sa ghairdín]]' together." An answer check example must be "[[ga:Tá an cat mór.]] — The cat is big." Tag the full Irish passage including new examples in the private answer check, NOT only words already listed in phrases. Never wrap English explanations. Do NOT add tags to detectedHomeworkText (keep the transcription faithful), phrases.irish (already entirely Irish), phonetic spelling, the subject enum, or irishSegments (plain Irish passages only). Delimiters must be exactly [[ga: and ]] with no nesting.
 `.trim();
@@ -121,6 +123,7 @@ MANDATORY inline language tagging: in every English prose field, enclose EACH Ir
     return;
   }
   const cancellation = requestCancellation(req, res, 90_000);
+  const analysisStarted = performance.now();
   try {
     cancellation.signal.throwIfAborted();
     const parts: Array<
@@ -141,6 +144,7 @@ MANDATORY inline language tagging: in every English prose field, enclose EACH Ir
         systemInstruction,
         responseMimeType: "application/json",
         maxOutputTokens: 8192,
+        thinkingConfig: { thinkingLevel: "MINIMAL" as ThinkingLevel },
         abortSignal: cancellation.signal,
         httpOptions: { timeout: 90_000 },
       },
@@ -165,6 +169,15 @@ MANDATORY inline language tagging: in every English prose field, enclose EACH Ir
     }
 
     res.setHeader("Cache-Control", "no-store");
+    const generationMs = Math.round(performance.now() - analysisStarted);
+    res.setHeader("Server-Timing", `analysis;dur=${generationMs}`);
+    req.log.info({
+      generationMs,
+      hasImage: !!image,
+      imageBytes: image ? Buffer.byteLength(image.data, "base64") : 0,
+      outputTokens: response.usageMetadata?.candidatesTokenCount,
+      thinkingTokens: response.usageMetadata?.thoughtsTokenCount,
+    }, "Homework analysis completed");
     res.json(result.data);
   } catch (error) {
     if (req.aborted || res.destroyed) return;

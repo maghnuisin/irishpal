@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, FileImage, Loader2, X } from 'lucide-react';
 import { CameraCapture } from './camera-capture';
+import { preparePhoto } from './prepare-photo';
 
 type Props = {
   imageDataUrl: string;
@@ -17,17 +18,20 @@ export function HomeworkPhotoInput({ imageDataUrl, imageName, onSelect, onClear,
   const galleryRef = useRef<HTMLInputElement>(null);
   const nativeRef = useRef<HTMLInputElement>(null);
   const readerRef = useRef<FileReader | null>(null);
+  const preparationRef = useRef<AbortController | null>(null);
   const generation = useRef(0);
 
   useEffect(() => () => {
     generation.current++;
     readerRef.current?.abort();
+    preparationRef.current?.abort();
   }, []);
 
-  const selectFile = (file?: File) => {
+  const selectFile = async (file?: File) => {
     if (!file) return; // Cancelling the picker preserves any existing page.
     const current = ++generation.current;
     readerRef.current?.abort();
+    preparationRef.current?.abort();
     setReading(false); onBusyChange(false);
     setError('');
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -41,6 +45,18 @@ export function HomeworkPhotoInput({ imageDataUrl, imageName, onSelect, onClear,
     const reader = new FileReader();
     readerRef.current = reader;
     setReading(true); onBusyChange(true);
+    const preparation = new AbortController();
+    preparationRef.current = preparation;
+    let prepared: Blob;
+    try {
+      prepared = await preparePhoto(file, preparation.signal);
+    } catch {
+      if (generation.current !== current) return;
+      setError('We could not prepare that photo. Please take or choose it again.');
+      setReading(false); onBusyChange(false);
+      return;
+    }
+    if (generation.current !== current) return;
     reader.onload = () => {
       if (generation.current !== current) return;
       if (typeof reader.result === 'string') onSelect({ dataUrl: reader.result, name: file.name });
@@ -54,12 +70,13 @@ export function HomeworkPhotoInput({ imageDataUrl, imageName, onSelect, onClear,
       readerRef.current = null;
       setReading(false); onBusyChange(false);
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(prepared);
   };
 
   const clear = () => {
     generation.current++;
     readerRef.current?.abort();
+    preparationRef.current?.abort();
     readerRef.current = null;
     setReading(false); onBusyChange(false); setError('');
     onClear();

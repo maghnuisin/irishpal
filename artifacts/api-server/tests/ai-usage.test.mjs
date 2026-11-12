@@ -70,7 +70,7 @@ const result = await build({
              export const generateElevenLabsSpeech = (...args) => globalThis.__usageTest.speech(...args);`
           : path === 'pino-http'
           ? `export default () => (req, res, next) => {
-               req.log = {warn: (...args) => globalThis.__usageTest.logs.push(args), error: (...args) => globalThis.__usageTest.logs.push(args)};
+               req.log = {info: (...args) => globalThis.__usageTest.logs.push(args), warn: (...args) => globalThis.__usageTest.logs.push(args), error: (...args) => globalThis.__usageTest.logs.push(args)};
                next();
              };`
           : 'export const logger = {};',

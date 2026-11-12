@@ -4,3 +4,4 @@
 - [Parent-facing branding](parent-facing-branding.md) — Irish spelling in the name may intimidate parents seeking help; prioritize approachable English naming.
 - [Irish phrase help](irish-word-help.md) — translate and play the whole phrase first; individual word exploration is optional inside the card.
 - [Public parent access](public-parent-access.md) — abuse controls must preserve account-free homework/audio access and legitimate mobile use.
+- [Homework latency](homework-latency.md) — keep routine Untangle reasoning and duplicated metadata small; benchmark text and photos without weakening guidance.
