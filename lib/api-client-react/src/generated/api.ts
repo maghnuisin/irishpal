@@ -501,9 +501,13 @@ export const getAnalyseHomeworkUrl = () => {
 
 /**
  * Converts pasted text or a worksheet image into class-appropriate parent guidance.
+ * Send Accept text/event-stream to receive named SSE events: guidance (taskSummary
+ * and optional parentExplanation), complete (HomeworkAnalysis), or error (ApiError).
+ * Guidance is provisional until complete; a dropped stream must not be treated as success.
+ * JSON clients continue to receive a single validated result. Limits apply equally to both formats.
  * @summary Analyse a homework task
  */
-export const analyseHomework = async (homeworkAnalysisInput: HomeworkAnalysisInput, options?: Parameters<typeof customFetch>[1]): Promise<HomeworkAnalysis> => {
+export const analyseHomework = async (homeworkAnalysisInput: HomeworkAnalysisInput, options?: Parameters<typeof customFetch>[1]): Promise<HomeworkAnalysis | string> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -519,7 +523,7 @@ export const analyseHomework = async (homeworkAnalysisInput: HomeworkAnalysisInp
     }
     return headers;
   };
-return customFetch<HomeworkAnalysis>(getAnalyseHomeworkUrl(),
+return customFetch<HomeworkAnalysis | string>(getAnalyseHomeworkUrl(),
   {
     ...options,
     method: 'POST',

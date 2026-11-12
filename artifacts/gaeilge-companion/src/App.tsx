@@ -17,7 +17,9 @@ import { HomeworkPhotoInput, PHOTO_PRIVACY_NOTE } from '@/components/homework/ph
 import { Shell } from '@/components/layout/app-shell';
 import { IrishText, IrishWordHint, LEVEL_ENGLISH, MixedIrishText } from '@/components/irish/irish-text';
 import { RegionSettingsNote } from '@/components/pronunciation/region-selector';
-import { useAnalyseHomework, type HomeworkAnalysis, type HomeworkAnalysisInputClassLevel } from '@workspace/api-client-react';
+import { type HomeworkAnalysis, type HomeworkAnalysisInputClassLevel } from '@workspace/api-client-react';
+import { useStreamingHomework } from '@/components/homework/use-streaming-homework';
+import type { EarlyGuidance } from '@/lib/homework-stream';
 
 import { homeworkErrorMessage, homeworkRetrySeconds } from '@/lib/homework-retry';
 
@@ -96,13 +98,23 @@ function TopicDetailPage({ profile, completed, onComplete }: { profile: Profile;
   </div>;
 }
 
-function HelpLoadingState({ hasPhoto }: { hasPhoto: boolean }) {
+function HelpLoadingState({ hasPhoto, guidance, onCancel }: { hasPhoto: boolean; guidance: EarlyGuidance | null; onCancel: () => void }) {
   return (
-    <div className="mx-auto max-w-md py-16 text-center ip-fade" role="status" aria-live="polite" data-testid="status-analysing">
+    <div className="mx-auto max-w-md py-12 ip-fade" data-testid="status-analysing" aria-busy="true">
+      {guidance ? <section className="ip-card p-6" aria-live="polite" data-testid="card-early-guidance">
+        <p className="text-xs font-bold uppercase tracking-wide text-[var(--ip-green)]">Start here</p>
+        <h1 className="mt-3 text-xl font-bold text-[var(--ip-ink)]">What your child needs to do</h1>
+        <p className="mt-3 text-[15px] leading-relaxed"><MixedIrishText text={guidance.taskSummary} testId="early-summary" /></p>
+        {guidance.parentExplanation && <p className="mt-4 text-sm leading-relaxed text-[var(--ip-muted)]"><MixedIrishText text={guidance.parentExplanation} testId="early-explanation" /></p>}
+        <p className="mt-5 flex items-center gap-2 text-xs text-[var(--ip-muted)]" role="status"><Loader2 size={14} className="animate-spin" />Preparing the detailed steps and pronunciation…</p>
+        <p className="mt-2 text-xs text-[var(--ip-muted)]">This is an initial explanation. Check the complete guide before using the answer check.</p>
+      </section> : <div className="text-center" role="status" aria-live="polite">
       <div className="ip-loader mx-auto mb-8" aria-hidden="true"><span /><span /><span /></div>
       <h1 className="text-[28px] font-bold tracking-[-.03em] text-[var(--ip-ink)]">Untangling it now</h1>
       <p className="mt-2 text-[15px] text-[var(--ip-muted)]">{hasPhoto ? 'Turning your page into a plain-English guide.' : 'Preparing your plain-English guide.'} This may take a moment.</p>
       <div className="mx-auto mt-10 max-w-xs space-y-2" aria-hidden="true"><div className="ip-skeleton h-3 w-full" /><div className="ip-skeleton h-3 w-4/5" /><div className="ip-skeleton h-3 w-3/5" /></div>
+      </div>}
+      <div className="mt-6 text-center"><button type="button" onClick={onCancel} className="text-sm font-semibold text-[var(--ip-muted)] underline underline-offset-4" data-testid="button-cancel-analysis">Cancel and go back</button></div>
     </div>
   );
 }
@@ -240,15 +252,10 @@ function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (prof
   const [retryUntil, setRetryUntil] = useState(0);
   const [retrySeconds, setRetrySeconds] = useState(0);
 
-  const analyseMutation = useAnalyseHomework({
-    mutation: {
-      retry: false,
-      onError(error) {
-        const seconds = homeworkRetrySeconds(error) ?? 0;
-        setRetrySeconds(seconds);
-        setRetryUntil(seconds ? Date.now() + seconds * 1000 : 0);
-      },
-    },
+  const analyseMutation = useStreamingHomework((error) => {
+    const seconds = homeworkRetrySeconds(error) ?? 0;
+    setRetrySeconds(seconds);
+    setRetryUntil(seconds ? Date.now() + seconds * 1000 : 0);
   });
   useEffect(() => {
     if (!retryUntil) return;
@@ -285,7 +292,7 @@ function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (prof
     window.scrollTo({ top: 0 });
   };
 
-  if (analyseMutation.isPending) return <HelpLoadingState hasPhoto={!!imageDataUrl} />;
+  if (analyseMutation.isPending) return <HelpLoadingState hasPhoto={!!imageDataUrl} guidance={analyseMutation.guidance} onCancel={analyseMutation.cancel} />;
   if (analyseMutation.isSuccess && analyseMutation.data) {
     return <AnalysisResult analysis={analyseMutation.data} onReset={startOver} profile={profile} />;
   }
@@ -301,7 +308,7 @@ function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (prof
       </div>
 
       <form id="homework-form" onSubmit={handleSubmit} className="space-y-3 ip-fade ip-fade-2">
-        {analyseMutation.isError && (
+        {analyseMutation.isError && analyseMutation.error?.name !== 'AbortError' && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--ip-error-soft)] p-4 text-[14px] text-[var(--ip-error)]" data-testid="status-analyse-error">
             <span className="flex-1">{homeworkErrorMessage(analyseMutation.error, retrySeconds)}</span>
             <button type="submit" disabled={!canSubmit} className="ip-ghost-btn !text-[var(--ip-error)]" data-testid="button-retry-analyse"><RotateCcw size={15} /> Try again</button>

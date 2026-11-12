@@ -7,6 +7,7 @@ import { ai } from "@workspace/integrations-gemini-ai";
 import { limited, RequestBudget, WorkCapacity } from "../../middlewares/ai-usage";
 import { requestCancellation } from "../../lib/request-cancellation";
 import type { ThinkingLevel } from "@google/genai";
+import { earlyGuidance } from "./early-guidance";
 
 const router: IRouter = Router();
 const capacity = new WorkCapacity(3);
@@ -80,8 +81,8 @@ Return JSON only with exactly these fields:
   "title": "short useful title",
   "subject": "Irish" | "Maths" | "English" | "SESE" | "Other",
   "taskSummary": "one plain-English sentence saying what the child has been asked to do",
-  "childGoal": "the skill the child is practising",
   "parentExplanation": "a clear explanation for a parent with no Irish, including any concept or method needed",
+  "childGoal": "the skill the child is practising",
   "detectedHomeworkText": "a careful transcription of visible/relevant homework text; include [unclear] where unreadable",
   "phrases": [
     { "irish": "useful Irish from the task", "phonetic": "simple English-friendly pronunciation cue, not IPA", "english": "meaning" }
@@ -95,6 +96,7 @@ Return JSON only with exactly these fields:
   "irishSegments": ["exact Irish-language passages from the untagged detectedHomeworkText only"]
 }
 
+Emit fields in the exact order shown. Start taskSummary with an actionable plain-English explanation of the actual task, not generic encouragement. This sentence is shown to the parent before the rest of the guide is ready. Keep title and subject very short, and parentExplanation concise. Never guess unreadable text to produce an early summary; say a clearer photo is needed if necessary.
 Be concise and immediately useful: normally 3 short guided steps, 2-3 essential phrases and 2 understanding checks. Add more only when the actual homework needs them. Keep each parent prompt, child action and hint to one brief sentence. Avoid repeating the same explanation across fields. Do not omit relevant source instructions or necessary maths working to meet a length target.
 For maths, translate the Irish instruction and explain the age-appropriate method before giving the private answer check. For writing or open-ended work, give an example pattern rather than a complete submission. Never claim unreadable image text is certain. Do not include markdown.
 The interface makes full Irish phrases tappable. irishSegments need only identify Irish passages in detectedHomeworkText, because all other fields use inline tags or are already entirely Irish. Do not duplicate tagged passages in irishSegments. Copy transcription passages exactly, preserving case, spaces and fadas; prefer whole Irish sentences, not separate words. Do not include English-only passages, phonetic respellings, or [unclear]. A word such as "is", "an" or "a" is Irish only when used as Irish, not in an English sentence. Each segment must be under 4000 characters, at most 180 segments. Never add to or reveal the private answer check elsewhere.
@@ -124,6 +126,16 @@ MANDATORY inline language tagging: in every English prose field, enclose EACH Ir
   }
   const cancellation = requestCancellation(req, res, 90_000);
   const analysisStarted = performance.now();
+  const streaming = req.get("accept")?.includes("text/event-stream") ?? false;
+  res.vary("Accept");
+  let firstGuidanceMs: number | undefined;
+  const send = (event: string, data: unknown) => {
+    if (!res.destroyed && !res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+  const fail = (error: string) => {
+    if (res.headersSent) { send("error", { error }); res.end(); }
+    else res.status(502).json({ error });
+  };
   try {
     cancellation.signal.throwIfAborted();
     const parts: Array<
@@ -137,7 +149,7 @@ MANDATORY inline language tagging: in every English prose field, enclose EACH Ir
       });
     }
 
-    const response = await ai.models.generateContent({
+    const request = {
       model: "gemini-3-flash-preview",
       contents: [{ role: "user", parts }],
       config: {
@@ -148,46 +160,73 @@ MANDATORY inline language tagging: in every English prose field, enclose EACH Ir
         abortSignal: cancellation.signal,
         httpOptions: { timeout: 90_000 },
       },
-    });
+    };
+    let text = "";
+    let usage: { candidatesTokenCount?: number; thoughtsTokenCount?: number } | undefined;
+    if (streaming) {
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-store, no-transform");
+      res.setHeader("X-Accel-Buffering", "no");
+      res.flushHeaders();
+      const stream = await ai.models.generateContentStream(request);
+      let previousGuidance = "";
+      for await (const chunk of stream) {
+        cancellation.signal.throwIfAborted();
+        text += chunk.text ?? "";
+        if (text.length > 150_000) throw new Error("Homework response exceeded its limit");
+        usage = chunk.usageMetadata ?? usage;
+        const guidance = earlyGuidance(text);
+        const serialized = JSON.stringify(guidance);
+        if (guidance && serialized !== previousGuidance) {
+          firstGuidanceMs ??= Math.round(performance.now() - analysisStarted);
+          send("guidance", guidance);
+          previousGuidance = serialized;
+        }
+      }
+    } else {
+      const response = await ai.models.generateContent(request);
+      text = response.text ?? "";
+      usage = response.usageMetadata;
+    }
     cancellation.signal.throwIfAborted();
 
-    if (!response.text) {
+    if (!text) {
       throw new Error("Gemini returned an empty response");
     }
 
-    const json = JSON.parse(stripJsonFence(response.text));
+    const json = JSON.parse(stripJsonFence(text));
     const result = AnalyseHomeworkResponse.safeParse(json);
     if (!result.success) {
       req.log.error(
         { issues: result.error.issues.length },
         "Homework analysis response failed validation",
       );
-      res.status(502).json({
-        error: "The guidance was incomplete. Please try again with a clearer photo or more text.",
-      });
+      fail("The guidance was incomplete. Please try again with a clearer photo or more text.");
       return;
     }
 
-    res.setHeader("Cache-Control", "no-store");
     const generationMs = Math.round(performance.now() - analysisStarted);
-    res.setHeader("Server-Timing", `analysis;dur=${generationMs}`);
+    if (!streaming) {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Server-Timing", `analysis;dur=${generationMs}`);
+    }
     req.log.info({
       generationMs,
+      firstGuidanceMs,
       hasImage: !!image,
       imageBytes: image ? Buffer.byteLength(image.data, "base64") : 0,
-      outputTokens: response.usageMetadata?.candidatesTokenCount,
-      thinkingTokens: response.usageMetadata?.thoughtsTokenCount,
+      outputTokens: usage?.candidatesTokenCount,
+      thinkingTokens: usage?.thoughtsTokenCount,
     }, "Homework analysis completed");
-    res.json(result.data);
+    if (streaming) { send("complete", result.data); res.end(); }
+    else res.json(result.data);
   } catch (error) {
     if (req.aborted || res.destroyed) return;
     req.log.error(
       { failureType: error instanceof Error ? error.name : "Unknown" },
       "Homework analysis failed",
     );
-    res.status(502).json({
-      error: "We could not analyse this homework just now. Please try again.",
-    });
+    fail("We could not analyse this homework just now. Please try again.");
   } finally {
     cancellation.dispose();
     // Hold capacity until the provider actually settles, even on disconnect.

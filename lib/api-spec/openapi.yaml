@@ -125,7 +125,12 @@ paths:
       operationId: analyseHomework
       tags: [homework]
       summary: Analyse a homework task
-      description: Converts pasted text or a worksheet image into class-appropriate parent guidance.
+      description: |
+        Converts pasted text or a worksheet image into class-appropriate parent guidance.
+        Send Accept text/event-stream to receive named SSE events: guidance (taskSummary
+        and optional parentExplanation), complete (HomeworkAnalysis), or error (ApiError).
+        Guidance is provisional until complete; a dropped stream must not be treated as success.
+        JSON clients continue to receive a single validated result. Limits apply equally to both formats.
       requestBody:
         required: true
         content:
@@ -139,6 +144,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HomeworkAnalysis"
+            text/event-stream:
+              schema:
+                type: string
         "400":
           description: Invalid or unreadable homework input
           content:

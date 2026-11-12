@@ -60,7 +60,7 @@ const result = await build({
         ({ path: args.path, namespace: 'test' }));
       builder.onLoad({ filter: /.*/, namespace: 'test' }, ({ path }) => ({
         contents: path === '@workspace/integrations-gemini-ai'
-          ? 'export const ai = {models: {generateContent: (...args) => globalThis.__usageTest.ai(...args)}};'
+          ? 'export const ai = {models: {generateContent: (...args) => globalThis.__usageTest.ai(...args), generateContentStream: (...args) => globalThis.__usageTest.stream(...args)}};'
           : path.endsWith('/batch')
           ? 'export const batchProcess = (items, fn) => Promise.all(items.map(fn));'
           : path.endsWith('elevenlabs-speech')
@@ -130,6 +130,71 @@ async function serve(run, trusted = '') {
 }
 
 test('actual AI routes', async (t) => {
+  await t.test('stream sends useful guidance before completion without exposing private answers', () => serve(async ({ post, state }) => {
+    const finish = deferred();
+    state.stream = async function* () {
+      yield { text: '{"title":"Homework","subject":"Irish","taskSummary":"Read and draw the scene."' };
+      await finish.promise;
+      yield { text: ',' + JSON.stringify(analysis).slice(1) };
+    };
+    const response = await post('/homework/analyse', input, { headers: { Accept: 'text/event-stream' } });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /text\/event-stream/);
+    const reader = response.body.getReader();
+    const first = new TextDecoder().decode((await reader.read()).value);
+    assert.match(first, /event: guidance/);
+    assert.match(first, /Read and draw/);
+    assert.doesNotMatch(first, /answerCheck|event: complete/);
+    finish.resolve();
+    let rest = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      rest += new TextDecoder().decode(value);
+    }
+    assert.match(rest, /event: complete/);
+  }));
+  await t.test('stream failure reports error and shares existing homework limits', () => serve(async ({ post, state }) => {
+    state.stream = async function* () {
+      yield { text: '{"taskSummary":"Read the instruction."' };
+      throw new Error('provider unavailable');
+    };
+    const response = await post('/homework/analyse', input, { headers: { Accept: 'text/event-stream' } });
+    const text = await response.text();
+    assert.match(text, /event: guidance/);
+    assert.match(text, /event: error/);
+    assert.doesNotMatch(text, /event: complete|provider unavailable/);
+    for (let i = 0; i < 5; i++) assert.equal((await post('/homework/analyse')).status, 200);
+    const limited = await post('/homework/analyse', input, { headers: { Accept: 'text/event-stream' } });
+    assert.equal(limited.status, 429);
+    assert.ok(limited.headers.get('retry-after'));
+  }));
+  await t.test('invalid streamed results are never emitted as complete', () => serve(async ({ post, state }) => {
+    state.stream = async function* () { yield { text: '{"taskSummary":"Read together."}' }; };
+    const response = await post('/homework/analyse', input, { headers: { Accept: 'text/event-stream' } });
+    const text = await response.text();
+    assert.match(text, /event: error/);
+    assert.doesNotMatch(text, /event: complete/);
+  }));
+  await t.test('cancelling a stream aborts its provider and holds capacity until it settles', () => serve(async ({ post, state }) => {
+    const finish = deferred();
+    const signals = [];
+    state.stream = async function* (request) {
+      signals.push(request.config.abortSignal);
+      yield { text: '{"taskSummary":"Read together."' };
+      await finish.promise;
+    };
+    const controllers = Array.from({ length: 3 }, () => new AbortController());
+    const responses = await Promise.all(controllers.map(controller =>
+      post('/homework/analyse', input, { signal: controller.signal, headers: { Accept: 'text/event-stream' } })));
+    await Promise.all(responses.map(response => response.body.getReader().read()));
+    controllers.forEach(controller => controller.abort());
+    await until(() => signals.length === 3 && signals.every(signal => signal.aborted));
+    assert.equal((await post('/homework/analyse')).status, 429);
+    finish.resolve();
+    await tick();
+    assert.equal((await post('/homework/analyse')).status, 200);
+  }));
   await t.test('ordinary text/photo and mobile requests succeed; invalid input and body limits remain', () => serve(async ({ post, base, state }) => {
     let calls = 0;
     state.ai = async () => { calls++; return { text: JSON.stringify(analysis) }; };

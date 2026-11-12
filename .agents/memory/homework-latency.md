@@ -5,7 +5,7 @@ description: Keep Untangle fast without losing language annotations or necessary
 
 For routine homework analysis, prefer low reasoning overhead and concise parent guidance over long explanations and repeated metadata. Preserve necessary maths working, honest uncertainty, and full source instructions.
 
-The user's target is “3 seconds or less” after tapping Untangle.
+The user's target is “3 seconds or less” after tapping Untangle for the **first useful guidance**, with the complete result allowed to finish afterward. They chose this explicitly rather than requiring the whole guide within three seconds.
 
 **Why:** The user explicitly asked to drastically reduce the wait after Untangle. A same-input development check showed that reducing reasoning overhead and duplicated annotations materially reduced response time without changing the provider or removing guidance.
 

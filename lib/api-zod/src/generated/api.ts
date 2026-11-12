@@ -134,6 +134,10 @@ export const HealthCheckResponse = zod.object({
 
 /**
  * Converts pasted text or a worksheet image into class-appropriate parent guidance.
+ * Send Accept text/event-stream to receive named SSE events: guidance (taskSummary
+ * and optional parentExplanation), complete (HomeworkAnalysis), or error (ApiError).
+ * Guidance is provisional until complete; a dropped stream must not be treated as success.
+ * JSON clients continue to receive a single validated result. Limits apply equally to both formats.
  * @summary Analyse a homework task
  */
 export const analyseHomeworkBodyHomeworkTextMax = 12000;
