@@ -16,7 +16,7 @@ paths:
   /irish/word:
     post:
       operationId: lookupIrishWord
-      summary: Explain one Irish word in its original sentence
+      summary: Translate an Irish phrase or explain a word in context
       requestBody:
         required: true
         content:
@@ -171,14 +171,15 @@ components:
       type: object
       required: [word]
       properties:
-        word: { type: string, minLength: 1, maxLength: 40 }
+        word: { type: string, minLength: 1, maxLength: 600 }
+        mode: { type: string, enum: [word, phrase], default: word }
         context: { type: string, maxLength: 1200 }
     IrishWordMeaning:
       type: object
       required: [word, english, note]
       properties:
-        word: { type: string, minLength: 1, maxLength: 40 }
-        english: { type: string, minLength: 1, maxLength: 300 }
+        word: { type: string, minLength: 1, maxLength: 600 }
+        english: { type: string, minLength: 1, maxLength: 2000 }
         note: { type: string, maxLength: 600 }
     PhraseAudioInput:
       type: object

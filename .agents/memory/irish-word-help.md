@@ -3,11 +3,11 @@ name: Irish word help throughout the app
 description: Product-wide scope for tap-to-translate and word playback.
 ---
 
-Every displayed Irish word should open a small English-translation card with the option to hear it.
+Irish translation cards must show the whole phrase's natural English meaning first, with phrase audio. Individual word meanings and word audio are optional exploration inside that card, not the default tap behavior.
 
-**Why:** The user requested this everywhere in the app, not just in dedicated vocabulary or pronunciation lessons.
+**Why:** The user corrected the word-by-word interaction: parents need the full phrase meaning first, with the option to investigate each word if they wish.
 
-**How to apply:** Carry this behavior into new Irish labels, lesson content, practice and generated homework guidance. Preserve editable inputs and distinguish actual words from phoneme chunks. Word meanings should account for their sentence rather than treating every Irish word as having one universal English equivalent.
+**How to apply:** Carry phrase-first help into new Irish labels, lesson content, practice and generated homework guidance. Use progressive disclosure for word investigation, retaining the phrase for contextual word meanings. Preserve editable inputs and distinguish actual words from phoneme chunks.
 
 Identify Irish passages in mixed-language explanations, rather than marking every word found in a global Irish word list.
 

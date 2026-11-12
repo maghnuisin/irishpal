@@ -70,7 +70,7 @@ export const getLookupIrishWordUrl = () => {
 }
 
 /**
- * @summary Explain one Irish word in its original sentence
+ * @summary Translate an Irish phrase or explain a word in context
  */
 export const lookupIrishWord = async (irishWordInput: IrishWordInput, options?: Parameters<typeof customFetch>[1]): Promise<IrishWordMeaning> => {
 
@@ -136,7 +136,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LookupIrishWordMutationVariables = {data: BodyType<IrishWordInput>}
 
     /**
- * @summary Explain one Irish word in its original sentence
+ * @summary Translate an Irish phrase or explain a word in context
  */
 export const useLookupIrishWord = <TError = ErrorType<void | TemporarilyLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupIrishWord>>, TError,LookupIrishWordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}

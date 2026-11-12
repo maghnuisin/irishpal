@@ -5,13 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { IrishWordInputMode } from './irishWordInputMode';
 
 export interface IrishWordInput {
   /**
      * @minLength 1
-     * @maxLength 40
+     * @maxLength 600
      */
   word: string;
+  mode?: IrishWordInputMode;
   /** @maxLength 1200 */
   context?: string;
 }

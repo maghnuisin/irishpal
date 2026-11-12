@@ -9,22 +9,24 @@ import * as zod from 'zod';
 
 
 /**
- * @summary Explain one Irish word in its original sentence
+ * @summary Translate an Irish phrase or explain a word in context
  */
-export const lookupIrishWordBodyWordMax = 40;
+export const lookupIrishWordBodyWordMax = 600;
 
+export const lookupIrishWordBodyModeDefault = `word`;
 export const lookupIrishWordBodyContextMax = 1200;
 
 
 
 export const LookupIrishWordBody = zod.object({
   "word": zod.string().min(1).max(lookupIrishWordBodyWordMax),
+  "mode": zod.enum(['word', 'phrase']).default(lookupIrishWordBodyModeDefault),
   "context": zod.string().max(lookupIrishWordBodyContextMax).optional()
 })
 
-export const lookupIrishWordResponseWordMax = 40;
+export const lookupIrishWordResponseWordMax = 600;
 
-export const lookupIrishWordResponseEnglishMax = 300;
+export const lookupIrishWordResponseEnglishMax = 2000;
 
 export const lookupIrishWordResponseNoteMax = 600;
 

@@ -9,12 +9,12 @@
 export interface IrishWordMeaning {
   /**
      * @minLength 1
-     * @maxLength 40
+     * @maxLength 600
      */
   word: string;
   /**
      * @minLength 1
-     * @maxLength 300
+     * @maxLength 2000
      */
   english: string;
   /** @maxLength 600 */

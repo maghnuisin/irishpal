@@ -1,47 +1,15 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
-import { AlertTriangle, Languages, RotateCcw, X } from 'lucide-react';
-import { useLookupIrishWord } from '@workspace/api-client-react';
+import { AlertTriangle, ArrowLeft, ChevronRight, Languages, RotateCcw, X } from 'lucide-react';
 import { PhraseAudioButton } from '@/components/pronunciation/phrase-audio';
-import { describeApiError } from '@/components/pronunciation/lesson-store';
 import { irishTextParts } from './irish-text-parts';
+import { apiWord, contextWindow, normalizeWord, useIrishLookup, WORD_MAX, type LookupState } from './irish-lookup';
+import { chunkIrish, trimParts } from './irish-chunks';
 
-type Lookup = { word: string; english: string; note: string };
+export { apiWord, normalizeWord };
 
 /** Letters (incl. fadas/combining marks) joined by internal apostrophes or hyphens: d’aois, t-uisce, h-oíche. */
 const WORD_RE = /[\p{L}\p{M}]+(?:['’\u2010\u2011-][\p{L}\p{M}]+)*/gu;
-
-/** Display keeps the original glyphs; lookup/audio use ASCII hyphen and apostrophe. */
-export function apiWord(word: string) {
-  return word.normalize('NFC').replace(/[\u2010\u2011]/g, '-').replace(/[’‘]/g, "'").trim();
-}
-export function normalizeWord(word: string) {
-  return apiWord(word).toLocaleLowerCase('ga');
-}
-function normalizeContext(context?: string) {
-  return (context ?? '').normalize('NFC').replace(/[’‘]/g, "'").replace(/[\u2010\u2011]/g, '-').replace(/\s+/g, ' ').trim();
-}
-const WINDOW = 1200;
-/** A context window (<= 1200 chars) centred on the selected token, so it is never cut off. */
-function contextWindow(text: string, start: number, length: number) {
-  if (text.length <= WINDOW) return text;
-  const pad = Math.floor((WINDOW - length) / 2);
-  let a = Math.max(0, start - pad);
-  const b = Math.min(text.length, a + WINDOW);
-  a = Math.max(0, b - WINDOW);
-  return text.slice(a, b);
-}
-
-const TTL = 20 * 60 * 1000;
-const MAX = 256;
-const store = new Map<string, { at: number; value: Lookup }>();
-const cache = {
-  get(k: string) { const e = store.get(k); if (!e) return undefined; if (Date.now() - e.at > TTL) { store.delete(k); return undefined; } return e.value; },
-  has(k: string) { return cache.get(k) !== undefined; },
-  set(k: string, value: Lookup) { store.delete(k); store.set(k, { at: Date.now(), value }); while (store.size > MAX) store.delete(store.keys().next().value as string); },
-};
-const inflight = new Map<string, Promise<Lookup>>();
-const keyOf = (word: string, context?: string) => `${normalizeWord(word)}\u241f${normalizeContext(context)}`;
 
 type Token = { word: boolean; value: string; start: number };
 export function tokenizeIrish(text: string): Token[] {
@@ -57,88 +25,131 @@ export function tokenizeIrish(text: string): Token[] {
   return out;
 }
 
-function WordCard({ word, context, known, onClose, titleId }: { word: string; context?: string; known?: string; onClose: () => void; titleId: string }) {
-  const noteSegments = useMemo(() => [word, ...tokenizeIrish(context ?? word).filter((t) => t.word).map((t) => t.value)], [word, context]);
-  const { mutateAsync } = useLookupIrishWord();
-  const mutateRef = useRef(mutateAsync);
-  mutateRef.current = mutateAsync;
-  const key = keyOf(word, context);
-  const [state, setState] = useState<{ status: 'loading' | 'ready' | 'error'; data?: Lookup; error?: string }>(() => {
-    if (known) return { status: 'ready', data: { word, english: known, note: '' } };
-    const hit = cache.get(key);
-    return hit ? { status: 'ready', data: hit } : { status: 'loading' };
-  });
-  const [attempt, setAttempt] = useState(0);
+const eyebrow = 'flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-[var(--ip-green)]';
 
-  useEffect(() => {
-    if (known || cache.has(key)) return;
-    let alive = true;
-    setState({ status: 'loading' });
-    let p = inflight.get(key);
-    if (!p) {
-      const ctx = normalizeContext(context);
-      const body = { word: apiWord(word), ...(ctx ? { context: ctx } : {}) };
-      p = mutateRef.current({ data: body }).then((r) => { cache.set(key, r); return r; }).finally(() => inflight.delete(key));
-      inflight.set(key, p);
-    }
-    p.then((data) => { if (alive) setState({ status: 'ready', data }); })
-      .catch((e) => { if (alive) setState({ status: 'error', error: describeApiError(e, 'We couldn’t find a meaning for that word just now.').message }); });
-    return () => { alive = false; };
-  }, [key, known, attempt, word, context]);
-
+function Meaning({ state, segments, label, testId }: { state: LookupState & { retry: () => void }; segments: string[]; label: string; testId: string }) {
   return (
-    <div className="space-y-3" data-testid="card-irish-word">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.17em] text-[#b37b31]"><Languages size={12} /> Irish word</p>
-          <h3 id={titleId} lang="ga" className="mt-1 break-words font-display text-[26px] leading-none tracking-[-.02em] text-[#173f43]" data-testid="text-word-card-word">{word}</h3>
+    <div aria-live="polite" className="min-h-[44px]">
+      {state.status === 'loading' && (
+        <div aria-busy="true" data-testid={`status-${testId}-loading`} className="space-y-2 pt-1">
+          <span className="sr-only">Looking up meaning</span>
+          <div className="ip-skeleton h-4 w-4/5" /><div className="ip-skeleton h-3 w-1/2" />
         </div>
-        <button type="button" onClick={onClose} aria-label="Close word card" data-testid="button-close-word-card" className="-mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#80928a] hover:bg-[#efe6d6] hover:text-[#173f43]"><X size={17} /></button>
-      </div>
-      <div aria-live="polite" className="min-h-[44px]">
-        {state.status === 'loading' && (
-          <div aria-busy="true" data-testid="status-word-loading" className="space-y-2 pt-1">
-            <span className="sr-only">Looking up meaning</span>
-            <div className="h-4 w-3/4 animate-pulse rounded bg-[#e9dfcd]" />
-            <div className="h-3 w-1/2 animate-pulse rounded bg-[#efe7d9]" />
-          </div>
-        )}
-        {state.status === 'error' && (
-          <div role="alert" className="rounded-xl border border-[#e4b7a6] bg-[#fae9e2] p-3 text-xs text-[#934f3e]" data-testid="status-word-error">
-            <p className="flex items-start gap-2"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{state.error}</p>
-            <button type="button" onClick={() => setAttempt((n) => n + 1)} data-testid="button-retry-word" className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-[#d9a28f] px-2.5 py-1.5 font-bold hover:bg-[#f6dcd1]"><RotateCcw size={12} /> Try again</button>
-          </div>
-        )}
-        {state.status === 'ready' && state.data && (
-          <div className="rise-in">
-            <p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#7b8e86]">In English</p>
-            <p className="mt-0.5 text-[17px] font-semibold leading-snug text-[#24555a]" data-testid="text-word-english"><MixedIrishText text={state.data.english} segments={noteSegments} testId="meaning-example" /></p>
-            {state.data.note && <p className="mt-2 border-l-2 border-[#e9b94f] pl-2.5 text-xs leading-relaxed text-[#6a5b42]" data-testid="text-word-note"><MixedIrishText text={state.data.note} segments={noteSegments} testId="meaning-note" /></p>}
-          </div>
-        )}
-      </div>
-      <div className="border-t border-[#ece2d1] pt-1">
-        <PhraseAudioButton text={apiWord(word)} label="Hear this word" compact testId="button-play-word-card" />
-      </div>
+      )}
+      {state.status === 'error' && (
+        <div role="alert" className="rounded-xl bg-[var(--ip-error-soft)] p-3 text-[13px] text-[var(--ip-error)]" data-testid={`status-${testId}-error`}>
+          <p className="flex items-start gap-2"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{state.error}</p>
+          <button type="button" onClick={state.retry} data-testid={`button-retry-${testId}`} className="ip-ghost-btn mt-1 !min-h-[36px] !px-2 !text-[var(--ip-error)]"><RotateCcw size={13} /> Try again</button>
+        </div>
+      )}
+      {state.status === 'ready' && state.data && (
+        <div className="ip-fade">
+          <p className="text-[11px] font-semibold text-[var(--ip-muted)]">{label}</p>
+          <p className="mt-0.5 text-[17px] font-semibold leading-snug text-[var(--ip-ink)]" data-testid={`text-${testId}-english`}>{state.data.english}</p>
+          {state.data.note && <p className="mt-2 border-l-2 border-[var(--ip-green)] pl-2.5 text-[13px] leading-relaxed text-[var(--ip-muted)]" data-testid={`text-${testId}-note`}>{state.data.note}</p>}
+        </div>
+      )}
     </div>
   );
 }
 
-function IrishWord({ word, context, known, testId }: { word: string; context?: string; known?: string; testId?: string }) {
+function WordDetail({ word, context, known }: { word: string; context: string; known?: string }) {
+  const tooLong = apiWord(word).length > WORD_MAX;
+  const state = useIrishLookup('word', word, context, known);
+  const segs = useMemo(() => [word], [word]);
+  return (
+    <div className="rounded-2xl bg-[var(--ip-surface-2)] p-3.5" data-testid="card-irish-word">
+      <p lang="ga" className="break-words text-[20px] font-bold tracking-[-.01em] text-[var(--ip-ink)]" data-testid="text-word-card-word">{word}</p>
+      <div className="mt-2">
+        {tooLong ? <p className="text-[13px] text-[var(--ip-muted)]">This word is too long to look up on its own. The phrase meaning above covers it.</p>
+          : <Meaning state={state} segments={segs} label="This word here" testId="word" />}
+      </div>
+      <PhraseAudioButton text={apiWord(word)} label="Hear this word" compact testId="button-play-word-card" />
+    </div>
+  );
+}
+
+function PhraseCard({ phrase, context, translation, meanings, onClose, titleId, onExploringChange, backRef }: {
+  phrase: string; context?: string; translation?: string; meanings?: Record<string, string>; onClose: () => void; titleId: string;
+  onExploringChange: (v: boolean) => void; backRef: React.MutableRefObject<(() => boolean) | null>;
+}) {
+  const words = useMemo(() => tokenizeIrish(phrase).filter((t) => t.word), [phrase]);
+  const single = words.length === 1 && phrase.trim() === words[0].value;
+  const singleKnown = single ? meanings?.[normalizeWord(phrase)] : undefined;
+  const [exploring, setExploring] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const phraseState = useIrishLookup(single ? 'word' : 'phrase', phrase.trim(), context, translation ?? singleKnown);
+  const segs = useMemo(() => [phrase], [phrase]);
+
+  useEffect(() => { onExploringChange(exploring); }, [exploring, onExploringChange]);
+  backRef.current = () => {
+    if (selected !== null) { setSelected(null); return true; }
+    if (exploring) { setExploring(false); headRef.current?.focus(); return true; }
+    return false;
+  };
+  useEffect(() => { if (exploring) chipsRef.current?.querySelector<HTMLButtonElement>('button')?.focus(); }, [exploring]);
+
+  const sel = selected !== null ? words[selected] : undefined;
+  const wordCtx = contextWindow(phrase, 0, phrase.length);
+
+  return (
+    <div className="space-y-3" data-testid="card-irish-phrase">
+      <div className="flex items-start justify-between gap-2">
+        <div ref={headRef} tabIndex={-1} className="min-w-0 outline-none">
+          <p className={eyebrow}><Languages size={13} /> {single ? 'Irish word' : 'Irish phrase'}</p>
+          <p id={titleId} lang="ga" className="mt-1.5 whitespace-pre-wrap break-words text-[18px] font-semibold leading-snug text-[var(--ip-ink)]" data-testid="text-phrase-card-irish">{phrase}</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" data-testid="button-close-phrase-card" className="-mr-1.5 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--ip-muted)] hover:bg-[var(--ip-surface-2)] hover:text-[var(--ip-ink)]"><X size={18} /></button>
+      </div>
+      <Meaning state={phraseState} segments={segs} label="In English" testId="phrase" />
+      <div className="border-t border-[var(--ip-line)]">
+        <PhraseAudioButton text={apiWord(phrase)} label={single ? 'Hear this word' : 'Hear phrase'} compact testId="button-play-phrase-card" />
+      </div>
+      {!single && words.length > 0 && (
+        !exploring ? (
+          <button type="button" onClick={() => setExploring(true)} aria-expanded={false} data-testid="button-explore-words" className="flex w-full items-center justify-between rounded-xl bg-[var(--ip-green-soft)] px-3.5 py-3 text-left text-[14px] font-semibold text-[var(--ip-green-deep)] transition hover:bg-[hsl(146_45%_87%)]">
+            <span>Explore words <span className="font-normal text-[var(--ip-muted)]">(optional)</span></span><ChevronRight size={17} />
+          </button>
+        ) : (
+          <div className="space-y-3 border-t border-[var(--ip-line)] pt-3 ip-fade">
+            <div className="flex items-center justify-between">
+              <button type="button" onClick={() => backRef.current?.()} className="ip-ghost-btn -ml-2 !min-h-[36px] !px-2" data-testid="button-back-words"><ArrowLeft size={15} /> {sel ? 'All words' : 'Hide words'}</button>
+              <span className="text-[12px] text-[var(--ip-muted)]">Tap one word</span>
+            </div>
+            <div ref={chipsRef} role="group" aria-label="Words in this phrase" className="flex flex-wrap gap-1.5" lang="ga">
+              {words.map((w, i) => (
+                <button key={i} type="button" aria-pressed={selected === i} onClick={() => setSelected(selected === i ? null : i)} data-testid={`button-word-chip-${i}`}
+                  className={`min-h-[36px] rounded-full border px-3 text-[14px] font-semibold transition ${selected === i ? 'border-[var(--ip-green)] bg-[var(--ip-green)] text-[#fbfdfb]' : 'border-[var(--ip-line)] bg-[var(--ip-surface)] text-[var(--ip-ink)] hover:border-[var(--ip-green)]'}`}>{w.value}</button>
+              ))}
+            </div>
+            {sel && <WordDetail key={`${selected}:${sel.value}`} word={sel.value} context={wordCtx} known={meanings?.[normalizeWord(sel.value)]} />}
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
+function IrishPhrase({ phrase, context, translation, meanings, testId }: { phrase: string; context?: string; translation?: string; meanings?: Record<string, string>; testId: string }) {
   const [open, setOpen] = useState(false);
+  const [exploring, setExploring] = useState(false);
+  const backRef = useRef<(() => boolean) | null>(null);
   const titleId = useId();
   return (
-    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+    <PopoverPrimitive.Root open={open} onOpenChange={(v) => { setOpen(v); if (!v) setExploring(false); }}>
       <PopoverPrimitive.Trigger asChild>
-        <button type="button" lang="ga" data-testid={testId} aria-label={`${word}: show English meaning and sound`} className={`irish-word ${open ? 'irish-word-open' : ''}`}>{word}</button>
+        <button type="button" lang="ga" data-testid={testId} aria-label={`${phrase}: show English meaning and sound`} className={`irish-word irish-phrase ${open ? 'irish-word-open' : ''}`}>{phrase}</button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           side="bottom" align="start" sideOffset={6} collisionPadding={12} avoidCollisions sticky="always" aria-labelledby={titleId}
-          className="word-card z-[60] w-[min(20rem,calc(100vw-24px))] rounded-2xl border border-[#e2d5c0] bg-[#fbf8f1] p-4 text-left font-sans text-[#173f43] shadow-[0_14px_34px_hsl(187_36%_18%/.18)] outline-none"
+          onEscapeKeyDown={(e) => { if (exploring && backRef.current?.()) e.preventDefault(); }}
+          style={{ maxHeight: 'min(var(--radix-popover-content-available-height, 80dvh), 80dvh)' }}
+          className="word-card z-[60] w-[min(22rem,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-[20px] border border-[var(--ip-line)] bg-[var(--ip-surface)] p-4 text-left font-sans text-[var(--ip-ink)] shadow-[0_16px_40px_-8px_hsl(160_30%_12%/.22)] outline-none"
         >
-          {open && <WordCard key={keyOf(word, context)} word={word} context={context} known={known} onClose={() => setOpen(false)} titleId={titleId} />}
-          <PopoverPrimitive.Arrow className="fill-[#fbf8f1]" width={14} height={7} />
+          {open && <PhraseCard phrase={phrase} context={context} translation={translation} meanings={meanings} onClose={() => setOpen(false)} titleId={titleId} onExploringChange={setExploring} backRef={backRef} />}
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>
@@ -146,30 +157,38 @@ function IrishWord({ word, context, known, testId }: { word: string; context?: s
 }
 
 /**
- * Renders an Irish string verbatim (punctuation, spacing, fadas, apostrophes, hyphens preserved);
- * every word is an independent, accessible popover trigger. Never place inside a link or button.
+ * Renders an Irish string verbatim as ONE tappable phrase (long passages split at
+ * sentence/clause boundaries, never truncated). Never place inside a link or button.
  */
-export function IrishText({ text, context, meanings, testId = 'irish', className }: { text: string; context?: string; meanings?: Record<string, string>; testId?: string; className?: string }) {
-  const tokens = useMemo(() => tokenizeIrish(text), [text]);
+export function IrishText({ text, context, meanings, translation, testId = 'irish', className }: { text: string; context?: string; meanings?: Record<string, string>; translation?: string; testId?: string; className?: string }) {
+  const chunks = useMemo(() => chunkIrish(text), [text]);
   const base = context ?? text;
+  let offset = 0;
   let n = 0;
   return (
     <span lang="ga" className={className}>
-      {tokens.map((t, i) => t.word
-        ? <IrishWord key={i} word={t.value} context={context ? contextWindow(base, Math.max(0, base.indexOf(t.value)), t.value.length) : contextWindow(base, t.start, t.value.length)} known={meanings?.[normalizeWord(t.value)]} testId={`button-word-${testId}-${n++}`} />
-        : <Fragment key={i}>{t.value}</Fragment>)}
+      {chunks.map((c, i) => {
+        const { lead, core, trail } = trimParts(c);
+        const start = offset + lead.length;
+        offset += c.length;
+        if (!core || !/[\p{L}\p{M}]/u.test(core)) return <Fragment key={i}>{c}</Fragment>;
+        const idx = context ? Math.max(0, base.indexOf(core)) : start;
+        const ctx = chunks.length > 1 || context ? contextWindow(base, idx, core.length) : undefined;
+        const id = n++;
+        return <Fragment key={i}>{lead}<IrishPhrase phrase={core} context={ctx === core ? undefined : ctx} translation={chunks.length === 1 ? translation : undefined} meanings={meanings} testId={`button-word-${testId}-${id}`} />{trail}</Fragment>;
+      })}
     </span>
   );
 }
 
-/** Marks only the given Irish passages inside mixed English text (word-boundary aware, longest first). */
+/** Marks only the given Irish passages inside mixed English text; each annotated span is one phrase. */
 export function MixedIrishText({ text, segments, testId = 'mixed', className }: { text: string; segments?: string[]; testId?: string; className?: string }) {
   const parts = useMemo(() => irishTextParts(text, segments), [text, segments]);
   return <span className={className}>{parts.map((p, i) => p.irish ? <IrishText key={i} text={p.value} testId={`${testId}-${i}`} className="irish-passage" /> : <Fragment key={i}>{p.value}</Fragment>)}</span>;
 }
 
 export function IrishWordHint({ className = '' }: { className?: string }) {
-  return <p className={`flex items-center gap-2 text-[11px] font-semibold text-[#7d8d86] ${className}`} data-testid="text-irish-word-hint"><span className="irish-hint-sample"><IrishText text="focal" testId="hint-sample" /></span>Tap an Irish word for its meaning and sound.</p>;
+  return <p className={`flex items-center gap-2 text-[12px] font-medium text-[var(--ip-muted)] ${className}`} data-testid="text-irish-word-hint"><span aria-hidden="true" className="inline-block h-0 w-5 shrink-0 border-b-2 border-dotted border-[var(--ip-green)]" />Tap underlined Irish for its English meaning and sound. Exploring single words is optional.</p>;
 }
 
 export const LEVEL_ENGLISH: Record<string, string> = {

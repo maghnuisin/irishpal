@@ -5,12 +5,21 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type IrishWordInputMode = typeof IrishWordInputMode[keyof typeof IrishWordInputMode];
+
+
+export const IrishWordInputMode = {
+  word: 'word',
+  phrase: 'phrase',
+} as const;
+
 export interface IrishWordInput {
   /**
      * @minLength 1
-     * @maxLength 40
+     * @maxLength 600
      */
   word: string;
+  mode?: IrishWordInputMode;
   /** @maxLength 1200 */
   context?: string;
 }
@@ -18,12 +27,12 @@ export interface IrishWordInput {
 export interface IrishWordMeaning {
   /**
      * @minLength 1
-     * @maxLength 40
+     * @maxLength 600
      */
   word: string;
   /**
      * @minLength 1
-     * @maxLength 300
+     * @maxLength 2000
      */
   english: string;
   /** @maxLength 600 */

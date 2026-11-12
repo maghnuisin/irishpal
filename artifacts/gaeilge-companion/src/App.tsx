@@ -169,7 +169,7 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
           <ul className="divide-y divide-[var(--ip-line)]">
             {analysis.phrases.map((phrase, idx) => (
               <li key={idx} className="py-4 first:pt-1 last:pb-0">
-                <p className="text-[20px] font-semibold leading-snug tracking-[-.01em] text-[var(--ip-ink)]"><IrishText text={phrase.irish} testId={`phrase-${idx}`} /></p>
+                <p className="text-[20px] font-semibold leading-snug tracking-[-.01em] text-[var(--ip-ink)]"><IrishText text={phrase.irish} translation={phrase.english && !/\[\[|\]\]/.test(phrase.english) ? phrase.english.trim() : undefined} testId={`phrase-${idx}`} /></p>
                 {profile.phoneticsEnabled && phrase.phonetic && <p className="mt-1 font-mono text-[13px] text-[var(--ip-green-deep)]">[{phrase.phonetic}]</p>}
                 <p className="mt-1 text-[15px] text-[var(--ip-muted)]"><M text={phrase.english} id={`phrase-${idx}-meaning`} /></p>
                 <PhraseAudioButton text={phrase.irish} testId={`button-listen-phrase-${idx}`} />

@@ -499,3 +499,5 @@ hsl(var(--background));
   .ip-primary-btn, .ip-secondary-btn, .ip-ghost-btn, .ip-dropzone, .ip-dropzone-icon { transition: none !important; }
   .ip-primary-btn:active:not(:disabled), .ip-dropzone:active:not(:disabled), .ip-dropzone:hover:not(:disabled) .ip-dropzone-icon { transform: none; }
 }
+.irish-phrase { white-space: pre-wrap; text-align: inherit; }
+.ip-app .irish-phrase:focus-visible { outline: 2px solid var(--ip-green); outline-offset: 2px; }
