@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -6,7 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   ArrowLeft, ArrowRight, BookMarked, Check, CheckCircle2,
   ChevronDown, CircleHelp, Compass, EyeOff, GraduationCap,
-  Lightbulb, ListChecks, Loader2, MessageCircle, RotateCcw, Camera,
+  Lightbulb, ListChecks, Loader2, MessageCircle, RotateCcw,
   Search, ShieldCheck, Sparkles, SlidersHorizontal, Type,
 } from 'lucide-react';
 import { Link, Route, Switch, useLocation, useParams, Router as WouterRouter } from 'wouter';
@@ -16,6 +16,7 @@ import { HomeworkPhotoInput, PHOTO_PRIVACY_NOTE } from '@/components/homework/ph
 import { Shell } from '@/components/layout/app-shell';
 import { IrishText, IrishWordHint, LEVEL_ENGLISH, MixedIrishText } from '@/components/irish/irish-text';
 import { RegionSettingsNote } from '@/components/pronunciation/region-selector';
+import { PronunciationReference } from '@/components/pronunciation/pronunciation-reference';
 import { type HomeworkAnalysis, type HomeworkAnalysisInputClassLevel } from '@workspace/api-client-react';
 import { useStreamingHomework } from '@/components/homework/use-streaming-homework';
 import type { EarlyGuidance } from '@/lib/homework-stream';
@@ -103,9 +104,7 @@ function HelpLoadingState({ hasPhoto, guidance, onCancel }: { hasPhoto: boolean;
         <p className="text-xs font-bold uppercase tracking-wide text-[var(--ip-green)]">Start here</p>
         <h1 className="mt-3 text-xl font-bold text-[var(--ip-ink)]">What your child needs to do</h1>
         <p className="mt-3 text-[15px] leading-relaxed"><MixedIrishText text={guidance.taskSummary} testId="early-summary" /></p>
-        {guidance.parentExplanation && <p className="mt-4 text-sm leading-relaxed text-[var(--ip-muted)]"><MixedIrishText text={guidance.parentExplanation} testId="early-explanation" /></p>}
-        <p className="mt-5 flex items-center gap-2 text-xs text-[var(--ip-muted)]" role="status"><Loader2 size={14} className="animate-spin" />Preparing the detailed steps…</p>
-        <p className="mt-2 text-xs text-[var(--ip-muted)]">This is an initial explanation. Check the complete guide before using the answer check.</p>
+        <p className="mt-4 flex items-center gap-2 text-xs text-[var(--ip-muted)]" role="status"><Loader2 size={14} className="motion-safe:animate-spin" />Putting together the rest…</p>
       </section> : <div className="text-center" role="status" aria-live="polite">
       <div className="ip-loader mx-auto mb-8" aria-hidden="true"><span /><span /><span /></div>
       <h1 className="text-[28px] font-bold tracking-[-.03em] text-[var(--ip-ink)]">Untangling it now</h1>
@@ -117,124 +116,129 @@ function HelpLoadingState({ hasPhoto, guidance, onCancel }: { hasPhoto: boolean;
   );
 }
 
-function Eyebrow({ icon: Icon, children }: { icon: typeof Lightbulb; children: ReactNode }) {
-  return <div className="mb-3 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[.12em] text-[var(--ip-green)]"><Icon size={15} strokeWidth={2.4} />{children}</div>;
+function ResultDetails({ icon: Icon, title, testId, children }: {
+  icon: typeof Lightbulb; title: string; testId: string; children: ReactNode;
+}) {
+  return (
+    <details className="group rounded-2xl border border-[var(--ip-line)] bg-[var(--ip-surface)]">
+      <summary data-testid={testId} className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-[var(--ip-ink)] hover:bg-[var(--ip-surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
+        <Icon size={17} className="shrink-0 text-[var(--ip-green)]" aria-hidden="true" />
+        <span className="flex-1">{title}</span>
+        <ChevronDown size={17} className="shrink-0 text-[var(--ip-muted)] motion-safe:transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="space-y-4 border-t border-[var(--ip-line)] px-4 py-4 sm:px-5">{children}</div>
+    </details>
+  );
 }
 
 function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnalysis; onReset: () => void; profile: Profile }) {
   const [showAnswer, setShowAnswer] = useState(false);
-  const [showDetected, setShowDetected] = useState(false);
-  const segs = (analysis as HomeworkAnalysis & { irishSegments?: string[] }).irishSegments ?? [
+  const [showAllPhrases, setShowAllPhrases] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    headingRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const segs = analysis.irishSegments ?? [
     ...analysis.phrases.map((p) => p.irish),
     ...analysis.detectedHomeworkText.split(/\n+/).map((l) => l.trim()).filter((l) => l.length >= 3),
   ];
   const M = ({ text, id }: { text: string; id: string }) => <MixedIrishText text={text} segments={segs} testId={id} />;
+  const firstPrompt = analysis.guidedSteps[0]?.parentSays.trim();
+  const hasMoreHelp = analysis.parentExplanation || analysis.childGoal || analysis.guidedSteps.length > 0 || analysis.checkUnderstanding.length > 0;
+  const morePhrases = Math.max(0, analysis.phrases.length - 3);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 pb-32 ip-fade">
+    <div className="mx-auto max-w-xl space-y-4 pb-12 ip-fade" data-testid="homework-result">
       <div className="flex items-center justify-between">
-        <button type="button" onClick={onReset} className="ip-ghost-btn -ml-2" data-testid="button-start-over"><ArrowLeft size={16} /> New page</button>
-        <span className="rounded-full bg-[var(--ip-green-soft)] px-3 py-1 text-[12px] font-semibold text-[var(--ip-green-deep)]">{analysis.subject}</span>
+        <button type="button" onClick={onReset} className="ip-ghost-btn -ml-2 !min-h-11" data-testid="button-start-over"><ArrowLeft size={16} aria-hidden="true" /> New page</button>
       </div>
 
-      <header className="pt-2">
-        <h1 className="text-balance text-[32px] font-bold leading-[1.08] tracking-[-.035em] text-[var(--ip-ink)] sm:text-[40px]"><M text={analysis.title} id="title" /></h1>
-        <p className="mt-3 text-[17px] leading-relaxed text-[var(--ip-muted)]"><M text={analysis.taskSummary} id="summary" /></p>
-        <IrishWordHint className="mt-3" />
+      <header>
+        <h1 ref={headingRef} tabIndex={-1} className="text-[30px] font-bold leading-tight tracking-[-.035em] text-[var(--ip-ink)] outline-none sm:text-[38px]"><M text={analysis.title} id="title" /></h1>
+        <p className="mt-2 text-[16px] leading-relaxed text-[var(--ip-muted)]"><M text={analysis.taskSummary} id="summary" /></p>
       </header>
 
-      <section className="ip-card bg-[var(--ip-green-soft)] !border-transparent">
-        <Eyebrow icon={GraduationCap}>What they're learning</Eyebrow>
-        <p className="text-[16px] leading-relaxed text-[var(--ip-ink)]"><M text={analysis.childGoal} id="goal" /></p>
-      </section>
-
-      {analysis.parentExplanation && (
-        <section className="ip-card">
-          <Eyebrow icon={Lightbulb}>What this means</Eyebrow>
-          <p className="text-[16px] leading-relaxed text-[var(--ip-ink)]"><M text={analysis.parentExplanation} id="explain" /></p>
+      {firstPrompt && (
+        <section className="rounded-2xl bg-[var(--ip-green-soft)] px-4 py-3.5" aria-labelledby="first-prompt-heading">
+          <h2 id="first-prompt-heading" className="text-[13px] font-bold text-[var(--ip-green-deep)]">Start by saying</h2>
+          <p className="mt-1 text-[15px] leading-relaxed">“<M text={firstPrompt} id="first-prompt" />”</p>
         </section>
       )}
 
-      <section className="ip-card">
-        <Eyebrow icon={MessageCircle}>How to guide them</Eyebrow>
-        <ol className="mt-2 space-y-6">
-          {analysis.guidedSteps.map((step, idx) => (
-            <li key={idx} className="relative pl-11">
-              <span className="absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--ip-green)] text-sm font-bold text-white">{idx + 1}</span>
-              <h3 className="pt-1 text-[17px] font-semibold text-[var(--ip-ink)]"><M text={step.title} id={`step-${idx}-title`} /></h3>
-              <div className="mt-3 rounded-2xl bg-[var(--ip-surface-2)] p-4">
-                <span className="mb-1 block text-[12px] font-semibold text-[var(--ip-muted)]">You say</span>
-                <p className="text-[15px] font-medium leading-relaxed text-[var(--ip-ink)]">“<M text={step.parentSays} id={`step-${idx}-says`} />”</p>
-              </div>
-              <p className="mt-3 text-[15px] leading-relaxed text-[var(--ip-muted)]"><span className="font-semibold text-[var(--ip-ink)]">They do: </span><M text={step.childDoes} id={`step-${idx}-does`} /></p>
-              {step.hint && <p className="mt-2 text-[14px] text-[var(--ip-muted)]"><span className="font-semibold">Hint: </span><M text={step.hint} id={`step-${idx}-hint`} /></p>}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {analysis.phrases && analysis.phrases.length > 0 && (
-        <section className="ip-card">
-          <Eyebrow icon={MessageCircle}>Useful phrases</Eyebrow>
+      {analysis.phrases.length > 0 && (
+        <section className="ip-card !p-4 sm:!p-5" aria-labelledby="useful-phrases-heading">
+          <h2 id="useful-phrases-heading" className="mb-2 text-[17px] font-bold text-[var(--ip-green-deep)]">Useful phrases</h2>
           <ul className="divide-y divide-[var(--ip-line)]">
-            {analysis.phrases.map((phrase, idx) => (
-              <li key={idx} className="py-4 first:pt-1 last:pb-0">
-                <p className="text-[20px] font-semibold leading-snug tracking-[-.01em] text-[var(--ip-ink)]"><IrishText text={phrase.irish} translation={phrase.english && !/\[\[|\]\]/.test(phrase.english) ? phrase.english.trim() : undefined} testId={`phrase-${idx}`} /></p>
-                {profile.phoneticsEnabled && phrase.phonetic && <p className="mt-1 font-mono text-[13px] text-[var(--ip-green-deep)]">[{phrase.phonetic}]</p>}
-                <p className="mt-1 text-[15px] text-[var(--ip-muted)]"><M text={phrase.english} id={`phrase-${idx}-meaning`} /></p>
+            {(showAllPhrases ? analysis.phrases : analysis.phrases.slice(0, 3)).map((phrase, idx) => (
+              <li key={idx} className="py-3 first:pt-1 last:pb-0 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+                <div className="min-w-0">
+                  <p className="break-words text-[19px] font-bold leading-snug text-[var(--ip-ink)]"><IrishText text={phrase.irish} translation={phrase.english && !/\[\[|\]\]/.test(phrase.english) ? phrase.english.trim() : undefined} testId={`phrase-${idx}`} /></p>
+                  <p className="mt-1 text-[14px] text-[var(--ip-muted)]"><M text={phrase.english} id={`phrase-${idx}-meaning`} /></p>
+                  {profile.phoneticsEnabled && phrase.phonetic?.trim() && <p className="mt-1 break-words text-[13px] text-[var(--ip-green-deep)]"><span className="font-semibold">Sounds like</span> <span className="ml-1 font-mono">{phrase.phonetic}</span></p>}
+                </div>
+                <PronunciationReference text={phrase.irish} allowWordChoice testId={`button-pronunciation-phrase-${idx}`} />
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      {analysis.checkUnderstanding && analysis.checkUnderstanding.length > 0 && (
-        <section className="ip-card">
-          <Eyebrow icon={ListChecks}>Check they've got it</Eyebrow>
-          <ul className="space-y-3">
-            {analysis.checkUnderstanding.map((check, idx) => (
-              <li key={idx} className="flex items-start gap-3 text-[15px] leading-relaxed text-[var(--ip-ink)]"><CheckCircle2 size={19} className="mt-0.5 shrink-0 text-[var(--ip-green)]" /><span><M text={check} id={`check-${idx}`} /></span></li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {analysis.answerCheck && (
-        <section className="ip-card">
-          {!showAnswer ? (
-            <div className="py-2 text-center">
-              <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--ip-surface-2)] text-[var(--ip-muted)]"><EyeOff size={22} /></span>
-              <h2 className="text-[19px] font-bold text-[var(--ip-ink)]">Answers are hidden</h2>
-              <p className="mx-auto mb-5 mt-1 max-w-xs text-[14px] text-[var(--ip-muted)]">Let them try first. Peeking too soon can get in the way of their learning.</p>
-              <button type="button" onClick={() => setShowAnswer(true)} className="ip-secondary-btn" data-testid="button-reveal-answer">Reveal answers</button>
-            </div>
-          ) : (
-            <div className="ip-fade">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-[19px] font-bold text-[var(--ip-ink)]">Answer check</h2>
-                <button type="button" onClick={() => setShowAnswer(false)} className="ip-ghost-btn" data-testid="button-hide-answer"><EyeOff size={15} /> Hide</button>
-              </div>
-              <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[var(--ip-ink)]"><M text={analysis.answerCheck.content} id="answer" /></p>
-              {analysis.safetyNote && <p className="mt-4 rounded-xl bg-[var(--ip-surface-2)] p-3 text-[13px] text-[var(--ip-muted)]"><span className="font-semibold">Note: </span><M text={analysis.safetyNote} id="safety" /></p>}
-            </div>
+          {morePhrases > 0 && (
+            <button type="button" onClick={() => setShowAllPhrases((value) => !value)} aria-expanded={showAllPhrases} className="ip-ghost-btn mt-2 !min-h-11" data-testid="button-more-phrases">
+              {showAllPhrases ? 'Show fewer phrases' : `Show ${morePhrases} more ${morePhrases === 1 ? 'phrase' : 'phrases'}`}
+              <ChevronDown size={15} aria-hidden="true" className={showAllPhrases ? 'rotate-180' : ''} />
+            </button>
           )}
         </section>
       )}
 
-      {analysis.detectedHomeworkText?.trim() && (
-        <section className="ip-card !p-0">
-          <button type="button" onClick={() => setShowDetected((v) => !v)} aria-expanded={showDetected} data-testid="button-toggle-detected-text" className="flex w-full items-center gap-3 px-5 py-4 text-left sm:px-6">
-            <Type size={17} className="shrink-0 text-[var(--ip-muted)]" />
-            <span className="flex-1 text-[15px] font-semibold text-[var(--ip-ink)]">What we read on the page</span>
-            <ChevronDown size={18} className={`text-[var(--ip-muted)] transition-transform duration-200 ${showDetected ? 'rotate-180' : ''}`} />
+      {hasMoreHelp && (
+        <ResultDetails icon={ListChecks} title="Step-by-step help" testId="button-more-guidance">
+          {analysis.parentExplanation && <p className="text-sm leading-relaxed"><M text={analysis.parentExplanation} id="explain" /></p>}
+          {analysis.guidedSteps.length > 0 && (
+            <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed marker:font-bold marker:text-[var(--ip-green)]">
+              {analysis.guidedSteps.map((step, idx) => (
+                <li key={idx} className="pl-1">
+                  <h3 className="font-bold"><M text={step.title} id={`step-${idx}-title`} /></h3>
+                  <p>“<M text={step.parentSays} id={`step-${idx}-says`} />”</p>
+                  <p className="text-[var(--ip-muted)]"><M text={step.childDoes} id={`step-${idx}-does`} /></p>
+                  {step.hint && <p className="mt-1 text-[var(--ip-muted)]"><span className="font-semibold">Hint: </span><M text={step.hint} id={`step-${idx}-hint`} /></p>}
+                </li>
+              ))}
+            </ol>
+          )}
+          {analysis.checkUnderstanding.length > 0 && (
+            <div className="text-sm leading-relaxed">
+              <h3 className="font-bold">Check their understanding</h3>
+              <ul className="mt-1 list-disc space-y-1 pl-5">{analysis.checkUnderstanding.map((check, idx) => <li key={idx}><M text={check} id={`check-${idx}`} /></li>)}</ul>
+            </div>
+          )}
+          {analysis.childGoal && <p className="text-sm leading-relaxed text-[var(--ip-muted)]"><span className="font-semibold">Learning goal: </span><M text={analysis.childGoal} id="goal" /></p>}
+        </ResultDetails>
+      )}
+
+      {analysis.answerCheck && (
+        <section className="rounded-2xl border border-[var(--ip-line)] bg-[var(--ip-surface)]">
+          <button type="button" aria-expanded={showAnswer} aria-controls="answer-check" onClick={() => setShowAnswer((value) => !value)} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-[15px] font-semibold hover:bg-[var(--ip-surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2" data-testid={showAnswer ? 'button-hide-answer' : 'button-reveal-answer'}>
+            <EyeOff size={17} className="shrink-0 text-[var(--ip-green)]" aria-hidden="true" />
+            <span className="flex-1">{showAnswer ? 'Hide answer check' : 'Reveal answer check'}</span>
+            <ChevronDown size={17} className={`shrink-0 text-[var(--ip-muted)] motion-safe:transition-transform ${showAnswer ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
-          {showDetected && <p className="whitespace-pre-wrap border-t border-[var(--ip-line)] px-5 pb-5 pt-4 text-[16px] leading-relaxed text-[var(--ip-ink)] ip-fade sm:px-6" data-testid="text-detected-homework"><M text={analysis.detectedHomeworkText} id="detected" /></p>}
+          <div id="answer-check" hidden={!showAnswer} className="border-t border-[var(--ip-line)] px-4 py-4">
+            {showAnswer && <>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed"><M text={analysis.answerCheck.content} id="answer" /></p>
+              {analysis.safetyNote && <p className="mt-3 text-[13px] leading-relaxed text-[var(--ip-muted)]"><M text={analysis.safetyNote} id="safety" /></p>}
+            </>}
+          </div>
         </section>
       )}
 
-      <p className="flex items-start gap-2 px-1 pt-2 text-[12px] leading-relaxed text-[var(--ip-muted)]" data-testid="text-experimental-note"><ShieldCheck size={14} className="mt-0.5 shrink-0" />IrishPal is experimental and can make mistakes. Use it as a guide, and check with the teacher if something seems off.</p>
+      {analysis.detectedHomeworkText?.trim() && (
+        <ResultDetails icon={Type} title="Text from the page" testId="button-toggle-detected-text">
+          <p className="whitespace-pre-wrap text-sm leading-relaxed" data-testid="text-detected-homework"><M text={analysis.detectedHomeworkText} id="detected" /></p>
+        </ResultDetails>
+      )}
 
-      <div className="ip-dock"><button type="button" onClick={onReset} className="ip-primary-btn" data-testid="button-start-over-bottom"><Camera size={19} /> Untangle another page</button></div>
+      <p className="flex items-start gap-2 px-1 pt-1 text-[12px] leading-relaxed text-[var(--ip-muted)]" data-testid="text-experimental-note"><ShieldCheck size={14} aria-hidden="true" className="mt-0.5 shrink-0" />IrishPal can make mistakes. If unsure, check with the teacher.</p>
     </div>
   );
 }

@@ -20,3 +20,9 @@ Attach language annotations directly to generated mixed-language content; a sepa
 **Why:** Generated guidance and private answer checks can introduce Irish examples absent from the original task and phrase list, leaving those words non-interactive even when the main phrases work.
 
 **How to apply:** Preserve language spans when rendering new examples, including concealed answers after reveal. Keep transcription faithful and never show annotation delimiters to parents.
+
+Keep the default Untangle result short. Useful phrases and their phonetic spellings are valuable to parents and should stay visible, with a direct route to pronunciation.
+
+**Why:** The user found the simultaneous explanations and the extra taps to pronunciation overwhelming, but specifically wanted to keep the phrases and phonetic spelling.
+
+**How to apply:** Show the task, a starting prompt, and key phrases first. Let parents expand the full guide when needed. Open single-word recordings directly and let parents choose a word for multi-word phrases without first opening a translation or word-meaning card.

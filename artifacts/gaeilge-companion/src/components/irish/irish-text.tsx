@@ -2,29 +2,12 @@ import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { AlertTriangle, ArrowLeft, ChevronRight, Languages, RotateCcw, X } from 'lucide-react';
 import { PronunciationReference } from '@/components/pronunciation/pronunciation-reference';
-import { teanglannUrl } from '@/components/pronunciation/copy';
+import { irishWords, teanglannUrl } from '@/components/pronunciation/copy';
 import { irishTextParts } from './irish-text-parts';
 import { apiWord, contextWindow, normalizeWord, useIrishLookup, WORD_MAX, type LookupState } from './irish-lookup';
 import { chunkIrish, trimParts } from './irish-chunks';
 
 export { apiWord, normalizeWord };
-
-/** Letters (incl. fadas/combining marks) joined by internal apostrophes or hyphens: d’aois, t-uisce, h-oíche. */
-const WORD_RE = /[\p{L}\p{M}]+(?:['’\u2010\u2011-][\p{L}\p{M}]+)*/gu;
-
-type Token = { word: boolean; value: string; start: number };
-export function tokenizeIrish(text: string): Token[] {
-  const out: Token[] = [];
-  let last = 0;
-  for (const m of text.matchAll(WORD_RE)) {
-    const i = m.index ?? 0;
-    if (i > last) out.push({ word: false, value: text.slice(last, i), start: last });
-    out.push({ word: true, value: m[0], start: i });
-    last = i + m[0].length;
-  }
-  if (last < text.length) out.push({ word: false, value: text.slice(last), start: last });
-  return out;
-}
 
 const eyebrow = 'flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-[var(--ip-green)]';
 
@@ -74,8 +57,8 @@ function PhraseCard({ phrase, context, translation, meanings, onClose, titleId, 
   phrase: string; context?: string; translation?: string; meanings?: Record<string, string>; onClose: () => void; titleId: string;
   onExploringChange: (v: boolean) => void; backRef: React.MutableRefObject<(() => boolean) | null>;
 }) {
-  const words = useMemo(() => tokenizeIrish(phrase).filter((t) => t.word), [phrase]);
-  const single = words.length === 1 && phrase.trim() === words[0].value;
+  const words = useMemo(() => irishWords(phrase), [phrase]);
+  const single = Boolean(teanglannUrl(phrase));
   const singleKnown = single ? meanings?.[normalizeWord(phrase)] : undefined;
   const [exploring, setExploring] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
@@ -106,14 +89,12 @@ function PhraseCard({ phrase, context, translation, meanings, onClose, titleId, 
       </div>
       <Meaning state={phraseState} segments={segs} label="In English" testId="phrase" />
       <div className="border-t border-[var(--ip-line)]">
-        {teanglannUrl(phrase)
-          ? <PronunciationReference text={phrase} testId="button-teanglann-phrase-card" />
-          : <p className="pt-2 text-[12px] text-[var(--ip-muted)]">Full-phrase audio is paused. Explore words for dictionary recordings.</p>}
+        <PronunciationReference text={phrase} allowWordChoice testId="button-teanglann-phrase-card" />
       </div>
       {!single && words.length > 0 && (
         !exploring ? (
           <button type="button" onClick={() => setExploring(true)} aria-expanded={false} data-testid="button-explore-words" className="flex w-full items-center justify-between rounded-xl bg-[var(--ip-green-soft)] px-3.5 py-3 text-left text-[14px] font-semibold text-[var(--ip-green-deep)] transition hover:bg-[hsl(146_45%_87%)]">
-            <span>Explore words <span className="font-normal text-[var(--ip-muted)]">(optional)</span></span><ChevronRight size={17} />
+            <span>Word meanings</span><ChevronRight size={17} />
           </button>
         ) : (
           <div className="space-y-3 border-t border-[var(--ip-line)] pt-3 ip-fade">
@@ -124,10 +105,10 @@ function PhraseCard({ phrase, context, translation, meanings, onClose, titleId, 
             <div ref={chipsRef} role="group" aria-label="Words in this phrase" className="flex flex-wrap gap-1.5" lang="ga">
               {words.map((w, i) => (
                 <button key={i} type="button" aria-pressed={selected === i} onClick={() => setSelected(selected === i ? null : i)} data-testid={`button-word-chip-${i}`}
-                  className={`min-h-[36px] rounded-full border px-3 text-[14px] font-semibold transition ${selected === i ? 'border-[var(--ip-green)] bg-[var(--ip-green)] text-[#fbfdfb]' : 'border-[var(--ip-line)] bg-[var(--ip-surface)] text-[var(--ip-ink)] hover:border-[var(--ip-green)]'}`}>{w.value}</button>
+                  className={`min-h-[36px] rounded-full border px-3 text-[14px] font-semibold transition ${selected === i ? 'border-[var(--ip-green)] bg-[var(--ip-green)] text-[#fbfdfb]' : 'border-[var(--ip-line)] bg-[var(--ip-surface)] text-[var(--ip-ink)] hover:border-[var(--ip-green)]'}`}>{w}</button>
               ))}
             </div>
-            {sel && <WordDetail key={`${selected}:${sel.value}`} word={sel.value} context={wordCtx} known={meanings?.[normalizeWord(sel.value)]} />}
+            {sel && <WordDetail key={`${selected}:${sel}`} word={sel} context={wordCtx} known={meanings?.[normalizeWord(sel)]} />}
           </div>
         )
       )}
@@ -191,7 +172,7 @@ export function MixedIrishText({ text, segments, testId = 'mixed', className }: 
 }
 
 export function IrishWordHint({ className = '' }: { className?: string }) {
-  return <p className={`flex items-center gap-2 text-[12px] font-medium text-[var(--ip-muted)] ${className}`} data-testid="text-irish-word-hint"><span aria-hidden="true" className="inline-block h-0 w-5 shrink-0 border-b-2 border-dotted border-[var(--ip-green)]" />Tap underlined Irish for its English meaning. Explore words to look up pronunciation on Teanglann.</p>;
+  return <p className={`flex items-center gap-2 text-[12px] font-medium text-[var(--ip-muted)] ${className}`} data-testid="text-irish-word-hint"><span aria-hidden="true" className="inline-block h-0 w-5 shrink-0 border-b-2 border-dotted border-[var(--ip-green)]" />Tap underlined Irish for meaning or pronunciation.</p>;
 }
 
 export const LEVEL_ENGLISH: Record<string, string> = {
