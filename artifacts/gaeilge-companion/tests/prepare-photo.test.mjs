@@ -38,3 +38,57 @@ test('large images keep aspect ratio, cap resolution and only use a smaller enco
     globalThis.document = oldDocument;
   }
 });
+
+test('a local decoding failure keeps the original and releases the temporary URL', async () => {
+  const oldImage = globalThis.Image;
+  let url;
+  globalThis.Image = class {
+    set src(value) { url = value; }
+    async decode() { throw new DOMException('Could not decode', 'EncodingError'); }
+  };
+  try {
+    const source = new File([new Uint8Array(900_000)], 'worksheet.jpg', { type: 'image/jpeg' });
+    assert.equal(await preparePhoto(source), source);
+    assert.match(url, /^blob:/);
+    await assert.rejects(fetch(url));
+  } finally { globalThis.Image = oldImage; }
+});
+
+test('canvas failures or empty encodings keep a readable original photo', async () => {
+  const oldImage = globalThis.Image;
+  const oldDocument = globalThis.document;
+  const context = { fillRect() {}, drawImage() {} };
+  const canvas = {
+    getContext: () => null,
+    toBlob(callback) { callback(null); },
+  };
+  globalThis.Image = class { naturalWidth = 3000; naturalHeight = 4000; async decode() {} };
+  globalThis.document = { createElement: () => canvas };
+  try {
+    const source = new File([new Uint8Array(900_000)], 'worksheet.png', { type: 'image/png' });
+    assert.equal(await preparePhoto(source), source, 'no canvas context');
+    canvas.getContext = () => context;
+    assert.equal(await preparePhoto(source), source, 'no encoded blob');
+    canvas.toBlob = callback => callback(new Blob([], { type: 'image/jpeg' }));
+    assert.equal(await preparePhoto(source), source, 'empty encoded blob');
+    canvas.toBlob = () => { throw new Error('Encoder unavailable'); };
+    assert.equal(await preparePhoto(source), source, 'encoder threw');
+  } finally {
+    globalThis.Image = oldImage;
+    globalThis.document = oldDocument;
+  }
+});
+
+test('cancellation during decoding never falls back to the original', async () => {
+  const oldImage = globalThis.Image;
+  let finishDecode;
+  globalThis.Image = class { decode() { return new Promise(resolve => { finishDecode = resolve; }); } };
+  try {
+    const controller = new AbortController();
+    const source = new File([new Uint8Array(900_000)], 'worksheet.jpg', { type: 'image/jpeg' });
+    const pending = preparePhoto(source, controller.signal);
+    controller.abort();
+    finishDecode();
+    await assert.rejects(pending, { name: 'AbortError' });
+  } finally { globalThis.Image = oldImage; }
+});

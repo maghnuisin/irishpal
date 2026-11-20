@@ -47,16 +47,6 @@ export function HomeworkPhotoInput({ imageDataUrl, imageName, onSelect, onClear,
     setReading(true); onBusyChange(true);
     const preparation = new AbortController();
     preparationRef.current = preparation;
-    let prepared: Blob;
-    try {
-      prepared = await preparePhoto(file, preparation.signal);
-    } catch {
-      if (generation.current !== current) return;
-      setError('We could not prepare that photo. Please take or choose it again.');
-      setReading(false); onBusyChange(false);
-      return;
-    }
-    if (generation.current !== current) return;
     reader.onload = () => {
       if (generation.current !== current) return;
       if (typeof reader.result === 'string') onSelect({ dataUrl: reader.result, name: file.name });
@@ -70,7 +60,18 @@ export function HomeworkPhotoInput({ imageDataUrl, imageName, onSelect, onClear,
       readerRef.current = null;
       setReading(false); onBusyChange(false);
     };
-    reader.readAsDataURL(prepared);
+    try {
+      const prepared = await preparePhoto(file, preparation.signal);
+      if (generation.current !== current) return;
+      preparationRef.current = null;
+      reader.readAsDataURL(prepared);
+    } catch {
+      if (generation.current !== current) return;
+      readerRef.current = null;
+      preparationRef.current = null;
+      setError('We could not read that photo. Please take or choose it again.');
+      setReading(false); onBusyChange(false);
+    }
   };
 
   const clear = () => {
