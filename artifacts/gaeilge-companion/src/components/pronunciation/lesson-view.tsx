@@ -68,7 +68,7 @@ export function LessonView({ lesson, onExpired, onReset }: Props) {
           <div className="flex items-center gap-3"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#fbf8f1] text-xs font-bold text-[#24555a]">3</span><h3 className="font-display text-2xl text-[#173f43]">The whole word</h3><Waves size={16} className="text-[#487b6b]" /></div>
           <p className="mt-3 font-display text-4xl text-[#24555a]"><IrishText text={lesson.word} meanings={meanings} testId="whole-word" /></p>
           <p className="mt-1 text-sm text-[#4b6d66]">Say it with your child, then let them say it back in their own way.</p>
-          <PronunciationReference text={lesson.word} testId="link-teanglann" />
+          <PronunciationReference text={lesson.word} testId="button-teanglann-lesson" />
         </section>
       </div>
 

@@ -65,7 +65,7 @@ function WordDetail({ word, context, known }: { word: string; context: string; k
         {tooLong ? <p className="text-[13px] text-[var(--ip-muted)]">This word is too long to look up on its own. The phrase meaning above covers it.</p>
           : <Meaning state={state} segments={segs} label="This word here" testId="word" />}
       </div>
-      <PronunciationReference text={word} testId="link-teanglann-word-card" />
+      <PronunciationReference text={word} testId="button-teanglann-word-card" />
     </div>
   );
 }
@@ -107,7 +107,7 @@ function PhraseCard({ phrase, context, translation, meanings, onClose, titleId, 
       <Meaning state={phraseState} segments={segs} label="In English" testId="phrase" />
       <div className="border-t border-[var(--ip-line)]">
         {teanglannUrl(phrase)
-          ? <PronunciationReference text={phrase} testId="link-teanglann-phrase-card" />
+          ? <PronunciationReference text={phrase} testId="button-teanglann-phrase-card" />
           : <p className="pt-2 text-[12px] text-[var(--ip-muted)]">Full-phrase audio is paused. Explore words for dictionary recordings.</p>}
       </div>
       {!single && words.length > 0 && (
