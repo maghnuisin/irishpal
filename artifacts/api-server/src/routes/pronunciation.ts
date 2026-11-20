@@ -7,6 +7,14 @@ const router: IRouter = Router();
 let active = 0;
 const starts = new RequestBudget(60, 60_000, 1);
 
+function speechPaused(res: Response): boolean {
+  // Explicit server-side opt-in only. Old clients cannot restart billable audio.
+  if (process.env.IRISHPAL_ENABLE_ELEVENLABS === "true") return false;
+  res.setHeader("Cache-Control", "no-store");
+  res.status(503).json({ error: "Generated audio is paused. Use a dictionary recording for individual words." });
+  return true;
+}
+
 async function withLimit(req: Request, res: Response, run: (signal: AbortSignal) => Promise<unknown>): Promise<void> {
   if (active >= 3) {
     limited(res, 10, "The voice coach is busy. Please wait a moment and try again.");
@@ -70,6 +78,7 @@ router.post("/pronunciation/lesson", async (req, res): Promise<void> => {
 });
 
 router.post("/pronunciation/audio", async (req, res): Promise<void> => {
+  if (speechPaused(res)) return;
   const parsed = GeneratePronunciationAudioBody.safeParse(req.body);
   if (!parsed.success || (parsed.data.kind === "sound" && parsed.data.soundIndex === undefined)) {
     res.status(400).json({ error: "Choose a sound, blend, word, or coaching clip from your lesson." });
@@ -79,6 +88,7 @@ router.post("/pronunciation/audio", async (req, res): Promise<void> => {
 });
 
 router.post("/pronunciation/phrase", async (req, res): Promise<void> => {
+  if (speechPaused(res)) return;
   const parsed = GeneratePhraseAudioBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Choose an Irish phrase of up to 600 characters and the Dublin/Leinster profile." });

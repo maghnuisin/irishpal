@@ -100,8 +100,11 @@ function deferred() {
   const promise = new Promise((a, b) => { resolve = a; reject = b; });
   return { promise, resolve, reject };
 }
-async function serve(run, trusted = '') {
+async function serve(run, trusted = '', enableSpeech = false) {
   const previous = process.env.TRUSTED_PROXY_CIDRS;
+  const previousSpeech = process.env.IRISHPAL_ENABLE_ELEVENLABS;
+  if (enableSpeech) process.env.IRISHPAL_ENABLE_ELEVENLABS = 'true';
+  else delete process.env.IRISHPAL_ENABLE_ELEVENLABS;
   process.env.TRUSTED_PROXY_CIDRS = trusted;
   globalThis.__usageTest = {
     logs: [], ai: async () => ({ text: JSON.stringify(analysis) }),
@@ -126,6 +129,8 @@ async function serve(run, trusted = '') {
     await new Promise((resolve) => server.close(resolve));
     if (previous === undefined) delete process.env.TRUSTED_PROXY_CIDRS;
     else process.env.TRUSTED_PROXY_CIDRS = previous;
+    if (previousSpeech === undefined) delete process.env.IRISHPAL_ENABLE_ELEVENLABS;
+    else process.env.IRISHPAL_ENABLE_ELEVENLABS = previousSpeech;
   }
 }
 
@@ -292,6 +297,20 @@ test('actual AI routes', async (t) => {
       assert.equal((await post('/homework/analyse')).status, 200);
     });
   });
+  await t.test('paused audio blocks current and old clients before any provider call', () => serve(async ({ post, state }) => {
+    let calls = 0;
+    state.speech = async () => { calls++; throw new Error('Unexpected speech generation'); };
+    state.ai = async () => { calls++; throw new Error('Unexpected audio screening'); };
+    const phraseResponse = await post('/PRONUNCIATION/PHRASE/', phrase);
+    const clipResponse = await post('/pronunciation/audio', {
+      kind: 'word', lessonId: 'dfea5100-c382-41c4-a134-f3d485fbb47b',
+    });
+    for (const res of [phraseResponse, clipResponse]) {
+      assert.equal(res.status, 503);
+      assert.match((await res.json()).error, /audio is paused/);
+    }
+    assert.equal(calls, 0);
+  }));
   await t.test('audio cancellation preserves another waiter and releases the route slot', () => serve(async ({ post, state }) => {
     let calls = 0, sharedSignal;
     const clip = deferred();
@@ -313,7 +332,7 @@ test('actual AI routes', async (t) => {
     const limited = await post('/pronunciation/lesson', { word: 'cat', dialect: 'dublin-leinster', classLevel: 'Rang 1' });
     assert.equal(limited.status, 429);
     assert.ok(Number(limited.headers.get('Retry-After')) > 0);
-  }));
+  }, '', true));
   await t.test('all audio waiters disconnect: shared provider aborts and next request can regenerate', () => serve(async ({ post, state }) => {
     let signal;
     state.ai = async () => ({ text: '{"suitable":true}' });
@@ -333,7 +352,7 @@ test('actual AI routes', async (t) => {
     assert.equal((await post('/pronunciation/phrase', { ...phrase, text: 'Slán' })).status, 502);
     state.speech = async () => ({ audioBase64: 'dGVzdA==', bytes: 4 });
     assert.equal((await post('/pronunciation/phrase', { ...phrase, text: 'Slán' })).status, 200);
-  }));
+  }, '', true));
   await t.test('oversized JSON is rejected without leaking its content', () => serve(async ({ post, state }) => {
     const response = await post('/homework/analyse', { ...input, homeworkText: 'privateWorksheet' + 'a'.repeat(12 * 1024 * 1024) });
     assert.equal(response.status, 413);

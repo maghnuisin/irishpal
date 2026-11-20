@@ -70,7 +70,7 @@ export default function PronunciationPage({ level }: { level: string }) {
       <div className="mb-8 rise-in">
         <p className="mb-2 text-[11px] font-bold uppercase tracking-[.19em] text-[#b37b31]"><IrishText text="Fuaim" testId="eyebrow-fuaim" /> / pronunciation</p>
         <h1 className="font-display text-4xl leading-[1.03] tracking-[-.035em] text-[#173f43] sm:text-5xl">Say it slowly. <em className="not-italic text-[#b56e48]">Then say it whole.</em></h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#647872]">Hear each sound, slide them together, then hear the word. No Irish needed, and nobody is marking you.</p>
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#647872]">Read tips for each sound, then look up the whole word on Teanglann.</p>
       </div>
 
       <div className="space-y-5">

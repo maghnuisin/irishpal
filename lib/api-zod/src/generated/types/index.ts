@@ -8,6 +8,7 @@
 
 export * from './answerCheck';
 export * from './apiError';
+export * from './generatedSpeechPausedResponse';
 export * from './guidedStep';
 export * from './healthStatus';
 export * from './homeworkAnalysis';

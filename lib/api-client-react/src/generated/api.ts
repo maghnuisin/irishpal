@@ -21,6 +21,7 @@ import type {
 
 import type {
   ApiError,
+  GeneratedSpeechPausedResponse,
   HealthStatus,
   HomeworkAnalysis,
   HomeworkAnalysisInput,
@@ -158,7 +159,7 @@ export const getGeneratePhraseAudioUrl = () => {
 }
 
 /**
- * @summary Hear a complete Irish phrase using experimental ElevenLabs speech
+ * @summary Hear a complete Irish phrase when generated speech is enabled
  */
 export const generatePhraseAudio = async (phraseAudioInput: PhraseAudioInput, options?: Parameters<typeof customFetch>[1]): Promise<PronunciationAudio> => {
 
@@ -191,7 +192,7 @@ return customFetch<PronunciationAudio>(getGeneratePhraseAudioUrl(),
 
 export const getGeneratePhraseAudioMutationKey = () => ['generatePhraseAudio'] as const;
 
-export const getGeneratePhraseAudioMutationOptions = <TError = ErrorType<void | TemporarilyLimitedResponse>,
+export const getGeneratePhraseAudioMutationOptions = <TError = ErrorType<void | TemporarilyLimitedResponse | GeneratedSpeechPausedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePhraseAudio>>, TError,GeneratePhraseAudioMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof generatePhraseAudio>>, TError,GeneratePhraseAudioMutationVariables, TContext> => {
 
@@ -220,13 +221,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type GeneratePhraseAudioMutationResult = NonNullable<Awaited<ReturnType<typeof generatePhraseAudio>>>
     export type GeneratePhraseAudioMutationBody = BodyType<PhraseAudioInput>
-    export type GeneratePhraseAudioMutationError = ErrorType<void | TemporarilyLimitedResponse>
+    export type GeneratePhraseAudioMutationError = ErrorType<void | TemporarilyLimitedResponse | GeneratedSpeechPausedResponse>
     export type GeneratePhraseAudioMutationVariables = {data: BodyType<PhraseAudioInput>}
 
     /**
- * @summary Hear a complete Irish phrase using experimental ElevenLabs speech
+ * @summary Hear a complete Irish phrase when generated speech is enabled
  */
-export const useGeneratePhraseAudio = <TError = ErrorType<void | TemporarilyLimitedResponse>,
+export const useGeneratePhraseAudio = <TError = ErrorType<void | TemporarilyLimitedResponse | GeneratedSpeechPausedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePhraseAudio>>, TError,GeneratePhraseAudioMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof generatePhraseAudio>>,
@@ -367,7 +368,7 @@ return customFetch<PronunciationAudio>(getGeneratePronunciationAudioUrl(),
 
 export const getGeneratePronunciationAudioMutationKey = () => ['generatePronunciationAudio'] as const;
 
-export const getGeneratePronunciationAudioMutationOptions = <TError = ErrorType<void | TemporarilyLimitedResponse>,
+export const getGeneratePronunciationAudioMutationOptions = <TError = ErrorType<void | TemporarilyLimitedResponse | GeneratedSpeechPausedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePronunciationAudio>>, TError,GeneratePronunciationAudioMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof generatePronunciationAudio>>, TError,GeneratePronunciationAudioMutationVariables, TContext> => {
 
@@ -396,13 +397,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type GeneratePronunciationAudioMutationResult = NonNullable<Awaited<ReturnType<typeof generatePronunciationAudio>>>
     export type GeneratePronunciationAudioMutationBody = BodyType<PronunciationAudioInput>
-    export type GeneratePronunciationAudioMutationError = ErrorType<void | TemporarilyLimitedResponse>
+    export type GeneratePronunciationAudioMutationError = ErrorType<void | TemporarilyLimitedResponse | GeneratedSpeechPausedResponse>
     export type GeneratePronunciationAudioMutationVariables = {data: BodyType<PronunciationAudioInput>}
 
     /**
  * @summary Generate or replay a short pronunciation clip
  */
-export const useGeneratePronunciationAudio = <TError = ErrorType<void | TemporarilyLimitedResponse>,
+export const useGeneratePronunciationAudio = <TError = ErrorType<void | TemporarilyLimitedResponse | GeneratedSpeechPausedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generatePronunciationAudio>>, TError,GeneratePronunciationAudioMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof generatePronunciationAudio>>,

@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { AlertTriangle, ArrowLeft, ChevronRight, Languages, RotateCcw, X } from 'lucide-react';
-import { PhraseAudioButton } from '@/components/pronunciation/phrase-audio';
+import { PronunciationReference } from '@/components/pronunciation/pronunciation-reference';
+import { teanglannUrl } from '@/components/pronunciation/copy';
 import { irishTextParts } from './irish-text-parts';
 import { apiWord, contextWindow, normalizeWord, useIrishLookup, WORD_MAX, type LookupState } from './irish-lookup';
 import { chunkIrish, trimParts } from './irish-chunks';
@@ -64,7 +65,7 @@ function WordDetail({ word, context, known }: { word: string; context: string; k
         {tooLong ? <p className="text-[13px] text-[var(--ip-muted)]">This word is too long to look up on its own. The phrase meaning above covers it.</p>
           : <Meaning state={state} segments={segs} label="This word here" testId="word" />}
       </div>
-      <PhraseAudioButton text={apiWord(word)} label="Hear this word" compact testId="button-play-word-card" />
+      <PronunciationReference text={word} testId="link-teanglann-word-card" />
     </div>
   );
 }
@@ -105,7 +106,9 @@ function PhraseCard({ phrase, context, translation, meanings, onClose, titleId, 
       </div>
       <Meaning state={phraseState} segments={segs} label="In English" testId="phrase" />
       <div className="border-t border-[var(--ip-line)]">
-        <PhraseAudioButton text={apiWord(phrase)} label={single ? 'Hear this word' : 'Hear phrase'} compact testId="button-play-phrase-card" />
+        {teanglannUrl(phrase)
+          ? <PronunciationReference text={phrase} testId="link-teanglann-phrase-card" />
+          : <p className="pt-2 text-[12px] text-[var(--ip-muted)]">Full-phrase audio is paused. Explore words for dictionary recordings.</p>}
       </div>
       {!single && words.length > 0 && (
         !exploring ? (
@@ -140,7 +143,7 @@ function IrishPhrase({ phrase, context, translation, meanings, testId }: { phras
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={(v) => { setOpen(v); if (!v) setExploring(false); }}>
       <PopoverPrimitive.Trigger asChild>
-        <button type="button" lang="ga" data-testid={testId} aria-label={`${phrase}: show English meaning and sound`} className={`irish-word irish-phrase ${open ? 'irish-word-open' : ''}`}>{phrase}</button>
+        <button type="button" lang="ga" data-testid={testId} aria-label={`${phrase}: show English meaning and pronunciation options`} className={`irish-word irish-phrase ${open ? 'irish-word-open' : ''}`}>{phrase}</button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
@@ -188,7 +191,7 @@ export function MixedIrishText({ text, segments, testId = 'mixed', className }: 
 }
 
 export function IrishWordHint({ className = '' }: { className?: string }) {
-  return <p className={`flex items-center gap-2 text-[12px] font-medium text-[var(--ip-muted)] ${className}`} data-testid="text-irish-word-hint"><span aria-hidden="true" className="inline-block h-0 w-5 shrink-0 border-b-2 border-dotted border-[var(--ip-green)]" />Tap underlined Irish for its English meaning and sound. Exploring single words is optional.</p>;
+  return <p className={`flex items-center gap-2 text-[12px] font-medium text-[var(--ip-muted)] ${className}`} data-testid="text-irish-word-hint"><span aria-hidden="true" className="inline-block h-0 w-5 shrink-0 border-b-2 border-dotted border-[var(--ip-green)]" />Tap underlined Irish for its English meaning. Explore words to look up pronunciation on Teanglann.</p>;
 }
 
 export const LEVEL_ENGLISH: Record<string, string> = {

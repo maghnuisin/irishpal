@@ -6,13 +6,12 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   ArrowLeft, ArrowRight, BookMarked, Check, CheckCircle2,
   ChevronDown, CircleHelp, Compass, EyeOff, GraduationCap,
-  Lightbulb, ListChecks, Loader2, MessageCircle, RotateCcw, Camera, Volume2,
+  Lightbulb, ListChecks, Loader2, MessageCircle, RotateCcw, Camera,
   Search, ShieldCheck, Sparkles, SlidersHorizontal, Type,
 } from 'lucide-react';
 import { Link, Route, Switch, useLocation, useParams, Router as WouterRouter } from 'wouter';
 import NotFound from '@/pages/not-found';
 import PronunciationPage from '@/pages/pronunciation';
-import { PhraseAudioButton, PhraseAudioProvider } from '@/components/pronunciation/phrase-audio';
 import { HomeworkPhotoInput, PHOTO_PRIVACY_NOTE } from '@/components/homework/photo-input';
 import { Shell } from '@/components/layout/app-shell';
 import { IrishText, IrishWordHint, LEVEL_ENGLISH, MixedIrishText } from '@/components/irish/irish-text';
@@ -90,7 +89,6 @@ function TopicDetailPage({ profile, completed, onComplete }: { profile: Profile;
         <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#9f632f]">Say it together</span>
         <p className="mt-4 font-display text-2xl leading-tight sm:text-3xl">“<IrishText text={topic.phrase} testId="detail-phrase" />”</p>
         <p className="mt-2 text-sm text-[#966947]">{topic.translation}</p>
-        <PhraseAudioButton text={topic.phrase} testId={`button-listen-topic-${topic.id}`} />
         <IrishWordHint className="mt-3 !text-[#966947]" />
       </div>
     </div>
@@ -106,7 +104,7 @@ function HelpLoadingState({ hasPhoto, guidance, onCancel }: { hasPhoto: boolean;
         <h1 className="mt-3 text-xl font-bold text-[var(--ip-ink)]">What your child needs to do</h1>
         <p className="mt-3 text-[15px] leading-relaxed"><MixedIrishText text={guidance.taskSummary} testId="early-summary" /></p>
         {guidance.parentExplanation && <p className="mt-4 text-sm leading-relaxed text-[var(--ip-muted)]"><MixedIrishText text={guidance.parentExplanation} testId="early-explanation" /></p>}
-        <p className="mt-5 flex items-center gap-2 text-xs text-[var(--ip-muted)]" role="status"><Loader2 size={14} className="animate-spin" />Preparing the detailed steps and pronunciation…</p>
+        <p className="mt-5 flex items-center gap-2 text-xs text-[var(--ip-muted)]" role="status"><Loader2 size={14} className="animate-spin" />Preparing the detailed steps…</p>
         <p className="mt-2 text-xs text-[var(--ip-muted)]">This is an initial explanation. Check the complete guide before using the answer check.</p>
       </section> : <div className="text-center" role="status" aria-live="polite">
       <div className="ip-loader mx-auto mb-8" aria-hidden="true"><span /><span /><span /></div>
@@ -177,14 +175,13 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
 
       {analysis.phrases && analysis.phrases.length > 0 && (
         <section className="ip-card">
-          <Eyebrow icon={Volume2}>Useful phrases</Eyebrow>
+          <Eyebrow icon={MessageCircle}>Useful phrases</Eyebrow>
           <ul className="divide-y divide-[var(--ip-line)]">
             {analysis.phrases.map((phrase, idx) => (
               <li key={idx} className="py-4 first:pt-1 last:pb-0">
                 <p className="text-[20px] font-semibold leading-snug tracking-[-.01em] text-[var(--ip-ink)]"><IrishText text={phrase.irish} translation={phrase.english && !/\[\[|\]\]/.test(phrase.english) ? phrase.english.trim() : undefined} testId={`phrase-${idx}`} /></p>
                 {profile.phoneticsEnabled && phrase.phonetic && <p className="mt-1 font-mono text-[13px] text-[var(--ip-green-deep)]">[{phrase.phonetic}]</p>}
                 <p className="mt-1 text-[15px] text-[var(--ip-muted)]"><M text={phrase.english} id={`phrase-${idx}-meaning`} /></p>
-                <PhraseAudioButton text={phrase.irish} testId={`button-listen-phrase-${idx}`} />
               </li>
             ))}
           </ul>
@@ -420,7 +417,7 @@ function App() {
   const onComplete = (id: string) => { setCompleted((current) => { const next = current.includes(id) ? current : [...current, id]; try { window.localStorage.setItem('gaeilge-completed', JSON.stringify(next)); } catch { /* ignore */ } return next; }); };
   const clearProgress = () => { setCompleted([]); try { window.localStorage.removeItem('gaeilge-completed'); } catch { /* ignore */ } };
   const notify = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2200); };
-  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><PhraseAudioProvider><Shell profile={profile}><ErrorBoundary resetKey={location.pathname}><RouterView profile={profile} setProfile={setProfile} completed={completed} onComplete={onComplete} clearProgress={clearProgress} notify={notify} /></ErrorBoundary></Shell></PhraseAudioProvider></WouterRouter><Toaster />{notice && <div className="fixed bottom-24 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-xs font-bold text-[#fbf5ea] shadow-xl" data-testid="status-notice"><Check size={15} className="text-[#e9b94f]" />{notice}</div>}</TooltipProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Shell profile={profile}><ErrorBoundary resetKey={location.pathname}><RouterView profile={profile} setProfile={setProfile} completed={completed} onComplete={onComplete} clearProgress={clearProgress} notify={notify} /></ErrorBoundary></Shell></WouterRouter><Toaster />{notice && <div className="fixed bottom-24 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#173f43] px-4 py-3 text-xs font-bold text-[#fbf5ea] shadow-xl" data-testid="status-notice"><Check size={15} className="text-[#e9b94f]" />{notice}</div>}</TooltipProvider></QueryClientProvider>;
 }
 
 export default App;

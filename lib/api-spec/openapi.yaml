@@ -39,7 +39,7 @@ paths:
   /pronunciation/phrase:
     post:
       operationId: generatePhraseAudio
-      summary: Hear a complete Irish phrase using experimental ElevenLabs speech
+      summary: Hear a complete Irish phrase when generated speech is enabled
       requestBody:
         required: true
         content:
@@ -59,6 +59,8 @@ paths:
           $ref: "#/components/responses/TemporarilyLimited"
         "502":
           description: Speech unavailable or clip withheld
+        "503":
+          $ref: "#/components/responses/GeneratedSpeechPaused"
   /pronunciation/lesson:
     post:
       operationId: preparePronunciation
@@ -107,6 +109,8 @@ paths:
           $ref: "#/components/responses/TemporarilyLimited"
         "502":
           description: Speech unavailable
+        "503":
+          $ref: "#/components/responses/GeneratedSpeechPaused"
   /healthz:
     get:
       operationId: healthCheck
@@ -163,6 +167,12 @@ paths:
                 $ref: "#/components/schemas/ApiError"
 components:
   responses:
+    GeneratedSpeechPaused:
+      description: Generated pronunciation audio is paused; no speech provider is contacted.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
     TemporarilyLimited:
       description: Temporary request or capacity limit. Retain the input and retry after the indicated delay. Limits are per server instance, not global.
       headers:

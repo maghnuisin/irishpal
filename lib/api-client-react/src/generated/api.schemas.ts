@@ -227,6 +227,11 @@ export interface HomeworkAnalysis {
 }
 
 /**
+ * Generated pronunciation audio is paused; no speech provider is contacted.
+ */
+export type GeneratedSpeechPausedResponse = ApiError;
+
+/**
  * Temporary request or capacity limit. Retain the input and retry after the indicated delay. Limits are per server instance, not global.
  */
 export type TemporarilyLimitedResponse = ApiError;
