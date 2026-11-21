@@ -56,13 +56,16 @@ const result = await build({
   plugins: [{
     name: 'test-providers',
     setup(builder) {
-      builder.onResolve({ filter: /^(@workspace\/integrations-gemini-ai|@workspace\/integrations-openai-ai-server\/batch|pino-http)$|elevenlabs-speech$|\/logger$/ }, (args) =>
+      builder.onResolve({ filter: /^(@workspace\/integrations-gemini-ai|@workspace\/integrations-openai-ai-server\/batch|pino-http)$|elevenlabs-speech$|phrase-audio-budget$|\/logger$/ }, (args) =>
         ({ path: args.path, namespace: 'test' }));
       builder.onLoad({ filter: /.*/, namespace: 'test' }, ({ path }) => ({
         contents: path === '@workspace/integrations-gemini-ai'
           ? 'export const ai = {models: {generateContent: (...args) => globalThis.__usageTest.ai(...args), generateContentStream: (...args) => globalThis.__usageTest.stream(...args)}};'
           : path.endsWith('/batch')
           ? 'export const batchProcess = (items, fn) => Promise.all(items.map(fn));'
+          : path.endsWith('phrase-audio-budget')
+          ? `export const reservePhraseAudio = (...args) => globalThis.__usageTest.reserve(...args);
+             export const secondsToNextMonth = () => 999;`
           : path.endsWith('elevenlabs-speech')
           ? `export class ElevenLabsSpeechError extends Error {}
              export const speechText = () => "test";
@@ -73,7 +76,7 @@ const result = await build({
                req.log = {info: (...args) => globalThis.__usageTest.logs.push(args), warn: (...args) => globalThis.__usageTest.logs.push(args), error: (...args) => globalThis.__usageTest.logs.push(args)};
                next();
              };`
-          : 'export const logger = {};',
+          : 'export const logger = { warn: (...args) => globalThis.__usageTest.logs.push(args) };',
       }));
     },
   }],
@@ -109,6 +112,7 @@ async function serve(run, trusted = '', enableSpeech = false) {
   globalThis.__usageTest = {
     logs: [], ai: async () => ({ text: JSON.stringify(analysis) }),
     speech: async () => ({ audioBase64: 'dGVzdA==', bytes: 4 }),
+    reserve: async () => true,
   };
   const code = result.outputFiles[0].text;
   // External packages resolve relative to this test module rather than a data URL.
@@ -159,6 +163,29 @@ test('actual AI routes', async (t) => {
     }
     assert.match(rest, /event: complete/);
   }));
+  await t.test('only new complete phrases spend allowance; failures do not bypass it', () => serve(async ({ post, state }) => {
+    const reservations = [];
+    const speeches = [];
+    state.reserve = async (characters) => { reservations.push(characters); return reservations.length === 1; };
+    state.speech = async (text) => { speeches.push(text); return { audioBase64: 'dGVzdA==', bytes: 4 }; };
+    state.ai = async () => ({ text: '{"suitable":true}' });
+    assert.equal((await post('/pronunciation/audio', { kind: 'word', lessonId: 'saved' })).status, 503);
+    for (const text of ['Slán', 'x '.repeat(121), 'Dia duit [whisper]', 'Dia /duit/']) {
+      assert.equal((await post('/pronunciation/phrase', { ...phrase, text })).status, 400);
+    }
+    assert.equal((await post('/pronunciation/phrase', { ...phrase, text: '  Dia   duit ' })).status, 200);
+    const limitedPhrase = await post('/pronunciation/phrase', { ...phrase, text: 'Slán leat' });
+    assert.equal(limitedPhrase.status, 429);
+    assert.equal(limitedPhrase.headers.get('retry-after'), '999');
+    assert.match((await limitedPhrase.json()).error, /monthly limit/);
+    assert.equal((await post('/pronunciation/phrase', phrase)).status, 200);
+    assert.deepEqual(reservations, ['Dia duit'.length, 'Slán leat'.length]);
+    assert.deepEqual(speeches, ['Dia duit']);
+
+    state.reserve = async () => { throw new Error('ledger unavailable'); };
+    assert.equal((await post('/pronunciation/phrase', { ...phrase, text: 'Go raibh maith agat' })).status, 503);
+    assert.equal(speeches.length, 1);
+  }, '', true));
   await t.test('stream failure reports error and shares existing homework limits', () => serve(async ({ post, state }) => {
     state.stream = async function* () {
       yield { text: '{"taskSummary":"Read the instruction."' };
@@ -349,9 +376,9 @@ test('actual AI routes', async (t) => {
     state.speech = async () => ({ audioBase64: 'dGVzdA==', bytes: 4 });
     assert.equal((await post('/pronunciation/phrase', phrase)).status, 200);
     state.speech = async () => { throw new Error('provider failed'); };
-    assert.equal((await post('/pronunciation/phrase', { ...phrase, text: 'Slán' })).status, 502);
+    assert.equal((await post('/pronunciation/phrase', { ...phrase, text: 'Slán leat' })).status, 502);
     state.speech = async () => ({ audioBase64: 'dGVzdA==', bytes: 4 });
-    assert.equal((await post('/pronunciation/phrase', { ...phrase, text: 'Slán' })).status, 200);
+    assert.equal((await post('/pronunciation/phrase', { ...phrase, text: 'Slán leat' })).status, 200);
   }, '', true));
   await t.test('oversized JSON is rejected without leaking its content', () => serve(async ({ post, state }) => {
     const response = await post('/homework/analyse', { ...input, homeworkText: 'privateWorksheet' + 'a'.repeat(12 * 1024 * 1024) });

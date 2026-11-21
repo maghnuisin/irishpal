@@ -1,18 +1,15 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { PreparePronunciationBody, GeneratePronunciationAudioBody, GeneratePhraseAudioBody } from "@workspace/api-zod";
-import { prepareLesson, generateClip, generatePhraseClip, PronunciationError } from "../lib/pronunciation";
+import { PreparePronunciationBody, GeneratePhraseAudioBody, generatePhraseAudioBodyTextMax } from "@workspace/api-zod";
+import { prepareLesson, generatePhraseClip, PronunciationError } from "../lib/pronunciation";
 import { limited, RequestBudget } from "../middlewares/ai-usage";
 
 const router: IRouter = Router();
 let active = 0;
 const starts = new RequestBudget(60, 60_000, 1);
 
-function speechPaused(res: Response): boolean {
-  // Explicit server-side opt-in only. Old clients cannot restart billable audio.
-  if (process.env.IRISHPAL_ENABLE_ELEVENLABS === "true") return false;
+function speechPaused(res: Response): void {
   res.setHeader("Cache-Control", "no-store");
   res.status(503).json({ error: "Generated audio is paused. Use a dictionary recording for individual words." });
-  return true;
 }
 
 async function withLimit(req: Request, res: Response, run: (signal: AbortSignal) => Promise<unknown>): Promise<void> {
@@ -44,8 +41,8 @@ async function withLimit(req: Request, res: Response, run: (signal: AbortSignal)
   } catch (err) {
     if (controller.signal.aborted) return;
     if (err instanceof PronunciationError) {
-      if (err.status === 429) limited(res, 60, err.message);
-      else res.status(err.status).json({ error: err.message });
+      if (err.status === 429) limited(res, err.retryAfter, err.message);
+      else res.setHeader("Cache-Control", "no-store").status(err.status).json({ error: err.message });
     } else {
       // Do not log child homework or provider response bodies.
       req.log.error({ failureType: err instanceof Error ? err.name : "Unknown" }, "Pronunciation service failed");
@@ -77,26 +74,23 @@ router.post("/pronunciation/lesson", async (req, res): Promise<void> => {
   await withLimit(req, res, (signal) => prepareLesson(word, parsed.data.classLevel, signal));
 });
 
-router.post("/pronunciation/audio", async (req, res): Promise<void> => {
-  if (speechPaused(res)) return;
-  const parsed = GeneratePronunciationAudioBody.safeParse(req.body);
-  if (!parsed.success || (parsed.data.kind === "sound" && parsed.data.soundIndex === undefined)) {
-    res.status(400).json({ error: "Choose a sound, blend, word, or coaching clip from your lesson." });
-    return;
-  }
-  await withLimit(req, res, (signal) => generateClip(parsed.data, signal));
+router.post("/pronunciation/audio", (_req, res) => {
+  // Old clients must not start uncapped word or phonics synthesis.
+  speechPaused(res);
 });
 
 router.post("/pronunciation/phrase", async (req, res): Promise<void> => {
-  if (speechPaused(res)) return;
+  if (process.env.IRISHPAL_ENABLE_ELEVENLABS !== "true") { speechPaused(res); return; }
   const parsed = GeneratePhraseAudioBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "Choose an Irish phrase of up to 600 characters and the Dublin/Leinster profile." });
+    res.status(400).json({ error: `Choose an Irish phrase of up to ${generatePhraseAudioBodyTextMax} characters.` });
     return;
   }
   const text = parsed.data.text.normalize("NFC").trim().replace(/\s+/g, " ");
-  if (!/\p{L}/u.test(text) || !/^[\p{L}\p{M}\p{N}\s.,!?;:'"’‘“”()\-–—…/%€+=×÷]+$/u.test(text)) {
-    res.status(400).json({ error: "Use Irish text and ordinary punctuation only; audio instructions and markup are not supported." });
+  if (text.length > generatePhraseAudioBodyTextMax ||
+      (text.match(/\p{L}[\p{L}\p{M}]*(?:['’\u2010\u2011-][\p{L}\p{M}]+)*/gu)?.length ?? 0) < 2 ||
+      !/^[\p{L}\p{M}\p{N}\s.,!?;:'"’‘“”()\-‐‑–—…%€+=×÷]+$/u.test(text)) {
+    res.status(400).json({ error: "Choose a short Irish phrase, or use Teanglann for a single word." });
     return;
   }
   await withLimit(req, res, (signal) => generatePhraseClip(text, signal));

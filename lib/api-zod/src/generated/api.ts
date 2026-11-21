@@ -40,9 +40,9 @@ export const LookupIrishWordResponse = zod.object({
 
 
 /**
- * @summary Hear a complete Irish phrase when generated speech is enabled
+ * @summary Hear a complete Irish phrase on demand, within the shared monthly audio allowance
  */
-export const generatePhraseAudioBodyTextMax = 600;
+export const generatePhraseAudioBodyTextMax = 240;
 
 
 

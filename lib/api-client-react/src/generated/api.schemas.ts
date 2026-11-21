@@ -49,7 +49,7 @@ export const PhraseAudioInputDialect = {
 export interface PhraseAudioInput {
   /**
      * @minLength 1
-     * @maxLength 600
+     * @maxLength 240
      */
   text: string;
   dialect: PhraseAudioInputDialect;

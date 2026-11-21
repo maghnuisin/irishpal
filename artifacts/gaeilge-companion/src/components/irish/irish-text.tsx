@@ -2,6 +2,7 @@ import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { AlertTriangle, ArrowLeft, ChevronRight, Languages, RotateCcw, X } from 'lucide-react';
 import { PronunciationReference } from '@/components/pronunciation/pronunciation-reference';
+import { PhraseAudioButton, PhraseAudioStatus } from '@/components/pronunciation/phrase-audio';
 import { irishWords, teanglannUrl } from '@/components/pronunciation/copy';
 import { irishTextParts } from './irish-text-parts';
 import { apiWord, contextWindow, normalizeWord, useIrishLookup, WORD_MAX, type LookupState } from './irish-lookup';
@@ -89,7 +90,11 @@ function PhraseCard({ phrase, context, translation, meanings, onClose, titleId, 
       </div>
       <Meaning state={phraseState} segments={segs} label="In English" testId="phrase" />
       <div className="border-t border-[var(--ip-line)]">
-        <PronunciationReference text={phrase} allowWordChoice testId="button-teanglann-phrase-card" />
+        <div className="flex flex-wrap gap-x-2">
+          <PhraseAudioButton text={phrase} testId="button-hear-phrase-card" />
+          <PronunciationReference text={phrase} allowWordChoice label={single ? 'Hear word' : 'Hear a word'} testId="button-teanglann-phrase-card" />
+        </div>
+        <PhraseAudioStatus text={phrase} />
       </div>
       {!single && words.length > 0 && (
         !exploring ? (

@@ -39,7 +39,7 @@ paths:
   /pronunciation/phrase:
     post:
       operationId: generatePhraseAudio
-      summary: Hear a complete Irish phrase when generated speech is enabled
+      summary: Hear a complete Irish phrase on demand, within the shared monthly audio allowance
       requestBody:
         required: true
         content:
@@ -56,11 +56,23 @@ paths:
         "400":
           description: Invalid or overlong phrase
         "429":
-          $ref: "#/components/responses/TemporarilyLimited"
+          description: Request rate, provider capacity or shared monthly phrase generation allowance reached
+          headers:
+            Retry-After:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "502":
           description: Speech unavailable or clip withheld
         "503":
-          $ref: "#/components/responses/GeneratedSpeechPaused"
+          description: Phrase generation paused or the usage ledger unavailable; no speech provider is contacted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /pronunciation/lesson:
     post:
       operationId: preparePronunciation
@@ -203,7 +215,7 @@ components:
       type: object
       required: [text, dialect]
       properties:
-        text: { type: string, minLength: 1, maxLength: 600 }
+        text: { type: string, minLength: 1, maxLength: 240 }
         dialect: { type: string, enum: [dublin-leinster] }
     PronunciationInput:
       type: object

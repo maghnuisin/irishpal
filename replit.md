@@ -31,9 +31,10 @@ A responsive web app that helps parents with little or no Irish support children
 - Families can try it without creating an account; AI requests run through the API service.
 - Child level, settings, and completed activities are stored locally in the browser.
 - Adaptive homework analysis uses Replit AI Integrations with Gemini to understand pasted text and worksheet photos.
-- Pronunciation combines Gemini sound guidance and transient ElevenLabs v4 audio through the authenticated connector, never browser speech synthesis. Gaeilge clips use language code `ga` and v4 inline IPA. Alice is the initial voice, not a certified Irish dialect voice. Audio is not stored in the database.
+- Pronunciation uses Teanglann recordings for words and on-demand ElevenLabs v4 playback for phrases. Alice is the initial AI voice, not a certified Irish dialect voice. Audio stays in a bounded transient cache; the database holds only aggregate usage.
 - Dublin/Leinster is a school-use target, not a guaranteed native regional accent. Teacher pronunciation takes precedence; AI sound guidance and audio are not educator-reviewed.
-- Experimental sound/blend/word audio is screened for obvious artifacts before playback. Automated acceptance does not establish phonetic correctness; rejected audio is withheld with an explicit error.
+- Only the phrase endpoint can synthesize audio, and only with `IRISHPAL_ENABLE_ELEVENLABS=true`. It reserves a shared UTC-month allowance before each new provider submission (live: 1,200 characters or 30 attempts; preview: 300 or 6). Cache hits do not reserve allowance. Failed and cancelled submissions are not refunded. Missing ledger means no new audio. Provider overage settings and other uses of this ElevenLabs account are separate.
+- Generated phrase audio is screened for obvious content errors before playback. Acceptance does not establish phonetic correctness; rejected audio is withheld.
 - Learning guidance reveals explanations progressively so the app supports the child rather than completing homework for them.
 
 ## Product
@@ -47,8 +48,8 @@ A responsive web app that helps parents with little or no Irish support children
 - Irish and English phrases shown together with pronunciation controls
 - Short practice activities with immediate feedback
 - Settings for child level, pronunciation, and local progress
-- Word pronunciation coach: sound-by-sound mouth cues, slow blending, whole-word audio, optional spoken parent guidance, and dictionary pronunciation references
-- Direct "Listen to this phrase" playback beside homework-result and library-topic phrases, with replay, stop, cancellation, one shared phrase player and transient caching
+- Word pronunciation uses dictionary recordings; older generated word and phonics audio remains paused
+- “Hear phrase” in homework results and their translation cards, with replay, stop, cancellation, and one shared phrase player
 
 ## User preferences
 

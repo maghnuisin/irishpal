@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ExternalLink, Loader2, Volume2, X } from 'lucide-react';
 import { teanglannWords } from './copy';
+import { usePhraseAudio } from './phrase-audio';
 
 function PronunciationPageFrame({ url, word }: { url: string; word: string }) {
   const [loaded, setLoaded] = useState(false);
@@ -25,23 +26,28 @@ function PronunciationPageFrame({ url, word }: { url: string; word: string }) {
   );
 }
 
-export function PronunciationReference({ text, testId, allowWordChoice = false }: {
-  text: string; testId: string; allowWordChoice?: boolean;
+export function PronunciationReference({ text, testId, allowWordChoice = false, label = 'Pronunciation' }: {
+  text: string; testId: string; allowWordChoice?: boolean; label?: string;
 }) {
+  const phraseAudio = usePhraseAudio();
   const words = teanglannWords(text, allowWordChoice);
   const [open, setOpen] = useState(false);
   const [selectedUrl, setSelectedUrl] = useState<string>();
   const selected = words.length === 1 ? words[0] : words.find(({ url }) => url === selectedUrl);
   if (words.length === 0) return null;
   return (
-    <Dialog.Root open={open} onOpenChange={(value) => { setOpen(value); if (!value) setSelectedUrl(undefined); }}>
+    <Dialog.Root open={open} onOpenChange={(value) => {
+      if (value) phraseAudio?.stop();
+      else setSelectedUrl(undefined);
+      setOpen(value);
+    }}>
       <Dialog.Trigger
         type="button"
         data-testid={testId}
-        aria-label={`Pronunciation: ${text.trim()}`}
+        aria-label={`${label}: ${text.trim()} (Teanglann)`}
         className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--ip-green-soft,#e8f3ec)] px-3 py-2 text-[13px] font-semibold text-[var(--ip-green-deep)] transition hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
       >
-        <Volume2 size={16} aria-hidden="true" /> Pronunciation
+        <Volume2 size={16} aria-hidden="true" /> {label}
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[80] bg-black/35" />

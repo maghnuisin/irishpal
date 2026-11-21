@@ -17,6 +17,8 @@ import { Shell } from '@/components/layout/app-shell';
 import { IrishText, IrishWordHint, LEVEL_ENGLISH, MixedIrishText } from '@/components/irish/irish-text';
 import { RegionSettingsNote } from '@/components/pronunciation/region-selector';
 import { PronunciationReference } from '@/components/pronunciation/pronunciation-reference';
+import { PhraseAudioButton, PhraseAudioProvider, PhraseAudioStatus } from '@/components/pronunciation/phrase-audio';
+import { teanglannUrl } from '@/components/pronunciation/copy';
 import { type HomeworkAnalysis, type HomeworkAnalysisInputClassLevel } from '@workspace/api-client-react';
 import { useStreamingHomework } from '@/components/homework/use-streaming-homework';
 import type { EarlyGuidance } from '@/lib/homework-stream';
@@ -172,13 +174,17 @@ function AnalysisResult({ analysis, onReset, profile }: { analysis: HomeworkAnal
           <h2 id="useful-phrases-heading" className="mb-2 text-[17px] font-bold text-[var(--ip-green-deep)]">Useful phrases</h2>
           <ul className="divide-y divide-[var(--ip-line)]">
             {(showAllPhrases ? analysis.phrases : analysis.phrases.slice(0, 3)).map((phrase, idx) => (
-              <li key={idx} className="py-3 first:pt-1 last:pb-0 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+              <li key={idx} className="py-3 first:pt-1 last:pb-0">
                 <div className="min-w-0">
                   <p className="break-words text-[19px] font-bold leading-snug text-[var(--ip-ink)]"><IrishText text={phrase.irish} translation={phrase.english && !/\[\[|\]\]/.test(phrase.english) ? phrase.english.trim() : undefined} testId={`phrase-${idx}`} /></p>
                   <p className="mt-1 text-[14px] text-[var(--ip-muted)]"><M text={phrase.english} id={`phrase-${idx}-meaning`} /></p>
                   {profile.phoneticsEnabled && phrase.phonetic?.trim() && <p className="mt-1 break-words text-[13px] text-[var(--ip-green-deep)]"><span className="font-semibold">Sounds like</span> <span className="ml-1 font-mono">{phrase.phonetic}</span></p>}
                 </div>
-                <PronunciationReference text={phrase.irish} allowWordChoice testId={`button-pronunciation-phrase-${idx}`} />
+                <div className="flex flex-wrap gap-x-2">
+                  <PhraseAudioButton text={phrase.irish} testId={`button-hear-phrase-${idx}`} />
+                  <PronunciationReference text={phrase.irish} allowWordChoice label={teanglannUrl(phrase.irish) ? 'Hear word' : 'Hear a word'} testId={`button-pronunciation-phrase-${idx}`} />
+                </div>
+                <PhraseAudioStatus text={phrase.irish} />
               </li>
             ))}
           </ul>
@@ -295,7 +301,7 @@ function HelpPage({ profile, setProfile }: { profile: Profile; setProfile: (prof
 
   if (analyseMutation.isPending) return <HelpLoadingState hasPhoto={!!imageDataUrl} guidance={analyseMutation.guidance} onCancel={analyseMutation.cancel} />;
   if (analyseMutation.isSuccess && analyseMutation.data) {
-    return <AnalysisResult analysis={analyseMutation.data} onReset={startOver} profile={profile} />;
+    return <PhraseAudioProvider><AnalysisResult analysis={analyseMutation.data} onReset={startOver} profile={profile} /></PhraseAudioProvider>;
   }
 
   const textFilled = !!homeworkText.trim() || !!parentContext.trim();

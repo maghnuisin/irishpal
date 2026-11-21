@@ -1,5 +1,6 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
 import type { PronunciationAudioInput, PronunciationLesson } from "@workspace/api-zod";
+import { logger } from "./logger";
 
 // Verified against this connection's models and voices. v4 supports Gaeilge and inline /IPA/.
 const MODEL = "eleven_v4";
@@ -49,11 +50,14 @@ export async function generateElevenLabsPhrase(text: string, signal: AbortSignal
 async function synthesize(text: string, language: "ga" | "en", speed: number, signal: AbortSignal) {
   signal.throwIfAborted();
   const connectors = new ReplitConnectors();
-  // The SDK's fetch adapter retains RequestInit.signal for cancellation and handles auth refresh.
-  const proxyFetch = connectors.createProxyFetch("elevenlabs");
-  const response = await proxyFetch(`/v1/text-to-speech/${VOICE}?output_format=mp3_24000_48`, {
+  // Use the SDK's authenticated headers without its automatic 401 replay:
+  // a quota reservation covers exactly one provider submission.
+  const headers = await connectors.getProxyHeaders("elevenlabs");
+  signal.throwIfAborted();
+  const response = await fetch(`${connectors.getProxyUrl()}/v1/text-to-speech/${VOICE}?output_format=mp3_24000_48`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...headers, "Content-Type": "application/json" },
+    redirect: "error",
     signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
     body: JSON.stringify({
       text,
@@ -64,10 +68,16 @@ async function synthesize(text: string, language: "ga" | "en", speed: number, si
     }),
   });
   if (!response.ok) {
-    await response.body?.cancel();
     if (response.status === 401 || response.status === 403) {
-      throw new ElevenLabsSpeechError(502, "ElevenLabs access was denied. Check the connected API key's Text to Speech permission.");
+      const detail = await response.json().catch(() => null) as { detail?: { status?: unknown } } | null;
+      const code = detail?.detail?.status;
+      logger.warn({
+        upstreamStatus: response.status,
+        providerCode: typeof code === "string" && /^[a-z_]{1,64}$/.test(code) ? code : undefined,
+      }, "ElevenLabs denied phrase audio");
+      throw new ElevenLabsSpeechError(502, "Phrase audio is unavailable. You can still hear individual words.");
     }
+    await response.body?.cancel();
     if (response.status === 402) throw new ElevenLabsSpeechError(502, "ElevenLabs could not generate audio. Check the account's plan and available credits.");
     if (response.status === 429) throw new ElevenLabsSpeechError(429, "ElevenLabs is busy or its usage limit was reached. Please wait and check your credit limit.");
     throw new ElevenLabsSpeechError(502, "ElevenLabs could not make that clip. Please try again.");

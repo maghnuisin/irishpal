@@ -2,6 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { ai } from "@workspace/integrations-gemini-ai";
 import { batchProcess } from "@workspace/integrations-openai-ai-server/batch";
 import { ElevenLabsSpeechError, generateElevenLabsPhrase, generateElevenLabsSpeech, speechText } from "./elevenlabs-speech";
+import { reservePhraseAudio, secondsToNextMonth } from "./phrase-audio-budget";
+import { logger } from "./logger";
 import {
   PreparePronunciationResponse,
   GeneratePronunciationAudioResponse,
@@ -11,6 +13,7 @@ import {
 } from "@workspace/api-zod";
 
 const TTL_MS = 30 * 60 * 1000;
+const PHRASE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_LESSONS = 100;
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 const lessons = new Map<string, PronunciationLesson>();
@@ -20,7 +23,7 @@ const pending = new Map<string, PendingClip>();
 let cacheBytes = 0;
 
 export class PronunciationError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public retryAfter = 60) {
     super(message);
   }
 }
@@ -224,6 +227,17 @@ export async function generatePhraseClip(text: string, signal: AbortSignal): Pro
   const controller = new AbortController();
   const clipSignal = controller.signal;
   const job = (async () => {
+    let reserved: boolean;
+    try {
+      reserved = await reservePhraseAudio(text.length);
+    } catch (error) {
+      logger.warn({ failureType: error instanceof Error ? error.name : "Unknown" }, "Phrase audio budget unavailable");
+      throw new PronunciationError(503, "Phrase audio is temporarily unavailable. You can still hear individual words.");
+    }
+    if (!reserved) {
+      throw new PronunciationError(429, "New phrase audio has reached its monthly limit. You can still hear individual words.", secondsToNextMonth());
+    }
+    clipSignal.throwIfAborted();
     let audio;
     try {
       audio = await generateElevenLabsPhrase(text, clipSignal);
@@ -247,7 +261,7 @@ Return JSON only {"suitable":true|false}.` },
     });
     let suitable = false;
     try { suitable = JSON.parse(check.text ?? "{}").suitable === true; } catch { /* fail closed */ }
-    if (!suitable) throw new PronunciationError(502, "This phrase clip failed our automated content check and was withheld. Try again; pronunciation remains experimental.");
+    if (!suitable) throw new PronunciationError(502, "This clip didn’t pass our audio check. You can still hear individual words.");
     clipSignal.throwIfAborted();
     const result = GeneratePronunciationAudioResponse.parse({ audioBase64: audio.audioBase64, mimeType: "audio/mpeg", transcript: text });
     while (cacheBytes + audio.bytes > MAX_AUDIO_BYTES && audioCache.size) {
@@ -255,7 +269,7 @@ Return JSON only {"suitable":true|false}.` },
       cacheBytes -= audioCache.get(oldest)!.bytes;
       audioCache.delete(oldest);
     }
-    audioCache.set(key, { result, bytes: audio.bytes, expires: Date.now() + TTL_MS });
+    audioCache.set(key, { result, bytes: audio.bytes, expires: Date.now() + PHRASE_TTL_MS });
     cacheBytes += audio.bytes;
     return result;
   })();
