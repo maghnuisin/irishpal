@@ -1,4 +1,3 @@
-import { ReplitConnectors } from "@replit/connectors-sdk";
 import type { PronunciationAudioInput, PronunciationLesson } from "@workspace/api-zod";
 import { logger } from "./logger";
 
@@ -36,7 +35,7 @@ export function speechText(lesson: PronunciationLesson, input: PronunciationAudi
   return `${word} … ${word}`;
 }
 
-/** Server-only authenticated proxy. No API key is read, stored or sent to the browser. */
+/** Server-only authenticated proxy. The API key is never logged or sent to the browser. */
 export async function generateElevenLabsSpeech(lesson: PronunciationLesson, input: PronunciationAudioInput, signal: AbortSignal) {
   const text = speechText(lesson, input);
   return synthesize(text, input.kind === "coach" ? "en" : "ga", input.kind === "blend" ? 0.7 : input.kind === "coach" ? 1 : 0.85, signal);
@@ -47,14 +46,25 @@ export async function generateElevenLabsPhrase(text: string, signal: AbortSignal
   return synthesize(text, "ga", 0.9, signal);
 }
 
-async function synthesize(text: string, language: "ga" | "en", speed: number, signal: AbortSignal) {
-  signal.throwIfAborted();
+/**
+ * ELEVENLABS_API_KEY calls ElevenLabs directly and works on any host.
+ * Without it, fall back to Replit's managed connection.
+ */
+async function elevenLabsEndpoint(): Promise<{ baseUrl: string; headers: Record<string, string> }> {
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  if (apiKey) return { baseUrl: "https://api.elevenlabs.io", headers: { "xi-api-key": apiKey } };
+  const { ReplitConnectors } = await import("@replit/connectors-sdk");
   const connectors = new ReplitConnectors();
   // Use the SDK's authenticated headers without its automatic 401 replay:
   // a quota reservation covers exactly one provider submission.
-  const headers = await connectors.getProxyHeaders("elevenlabs");
+  return { baseUrl: connectors.getProxyUrl(), headers: await connectors.getProxyHeaders("elevenlabs") };
+}
+
+async function synthesize(text: string, language: "ga" | "en", speed: number, signal: AbortSignal) {
   signal.throwIfAborted();
-  const response = await fetch(`${connectors.getProxyUrl()}/v1/text-to-speech/${VOICE}?output_format=mp3_24000_48`, {
+  const { baseUrl, headers } = await elevenLabsEndpoint();
+  signal.throwIfAborted();
+  const response = await fetch(`${baseUrl}/v1/text-to-speech/${VOICE}?output_format=mp3_24000_48`, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
     redirect: "error",

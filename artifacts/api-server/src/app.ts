@@ -4,6 +4,7 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { isIP } from "node:net";
+import path from "node:path";
 import { createAiUsageLimits } from "./middlewares/ai-usage";
 
 const app: Express = express();
@@ -47,6 +48,15 @@ app.use(express.json({ limit: "12mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
+
+// Outside Replit one process serves both the API and the built web app.
+// On Replit this stays unset, because its router serves the static files.
+if (process.env.STATIC_DIR) {
+  const staticDir = path.resolve(process.env.STATIC_DIR);
+  app.use("/assets", express.static(path.join(staticDir, "assets"), { immutable: true, maxAge: "1y" }));
+  app.use(express.static(staticDir));
+  app.get(/^\/(?!(?:api|assets)(?:\/|$)).*/, (_req, res) => { res.sendFile(path.join(staticDir, "index.html")); });
+}
 
 // Express's default parser error handler can log snippets of a rejected body.
 // Never pass those errors (or provider error messages) to the default handler.
